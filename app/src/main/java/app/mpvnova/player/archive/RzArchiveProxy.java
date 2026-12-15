@@ -13,7 +13,7 @@ import java.util.regex.*;
 public final class RzArchiveProxy {
     private static final Pattern RANGE = Pattern.compile("bytes=(\\d*)-(\\d*)");
     private static final Pattern RESPONSE = Pattern.compile("bytes (\\d+)-(\\d+)/(\\d+)");
-    private static final int CHUNK=1024*1024;
+    private static final int CHUNK=256*1024;
     private static byte[] hex(String s,int n) throws IOException {
         if(s.length()!=2*n || !s.matches("[0-9a-fA-F]+"))throw new IOException("invalid descriptor");
         byte[] b=new byte[n];for(int i=0;i<n;i++)b[i]=(byte)Integer.parseInt(s.substring(2*i,2*i+2),16);return b;
@@ -105,7 +105,7 @@ public final class RzArchiveProxy {
             }
             return data;
         }
-        synchronized void close(){disconnect();}
+        @Override public synchronized void close(){disconnect();}
     }
     public static boolean matches(String address) {
         try{URL u=new URL(address);return u.getPath().endsWith("/rzplayer.mkv");}catch(Exception e){return false;}
@@ -147,7 +147,7 @@ public final class RzArchiveProxy {
                 !(host.equals("webshare.cz")||host.endsWith(".webshare.cz")||host.equals("wsfiles.cz")||host.endsWith(".wsfiles.cz")))throw new IOException("invalid upstream host");
             long total=row.getLong("total"),off=row.getLong("offset"),len=row.getLong("length");
             if(total<=0||off<0||len<=0||off>total-len)throw new IOException("invalid part");
-            list.add(new RzArchiveRangeReader.Part((o,n)->upstream(u,total,o,n),off,len));
+            list.add(new RzArchiveRangeReader.Part(new StreamingSource(u,total,off+len),off,len));
         }
         RzArchiveRangeReader reader=new RzArchiveRangeReader(list,size,key,iv,mode);
         Arrays.fill(key,(byte)0);Arrays.fill(iv,(byte)0);
