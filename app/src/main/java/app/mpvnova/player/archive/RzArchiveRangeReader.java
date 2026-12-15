@@ -30,6 +30,17 @@ public final class RzArchiveRangeReader implements AutoCloseable {
     private final String mode;
     private boolean closed;
     private int activePart=-1;
+    private final java.util.LinkedHashMap<Long,byte[]> cache=new java.util.LinkedHashMap<>(16,0.75f,true);
+    private final long cacheLimit=Math.max(4L<<20,Math.min(32L<<20,Runtime.getRuntime().maxMemory()/32));
+    private long cacheBytes, hits, misses;
+    private byte[] remember(long pos,byte[] data){
+        if(data.length!=256*1024)return data;
+        byte[] old=cache.put(pos,data.clone());if(old!=null){cacheBytes-=old.length;Arrays.fill(old,(byte)0);}
+        cacheBytes+=data.length;
+        while(cacheBytes>cacheLimit){java.util.Iterator<byte[]> it=cache.values().iterator();byte[] b=it.next();it.remove();cacheBytes-=b.length;Arrays.fill(b,(byte)0);}
+        return data;
+    }
+    public synchronized String cacheStats(){return "hits="+hits+" misses="+misses+" bytes="+cacheBytes;}
     private long previousEnd=-1;
     private final byte[] previousCipher=new byte[16];
     public RzArchiveRangeReader(List<Part> parts, long size, byte[] key, byte[] iv) {
@@ -71,7 +82,8 @@ public final class RzArchiveRangeReader implements AutoCloseable {
         if(closed) throw new IOException("reader closed");
         if(pos<0 || count<0 || count>MAX_READ || pos>size-count) throw new IOException("invalid plaintext range");
         if(count==0)return new byte[0];
-        if("raw".equals(mode))return encrypted(pos,count);
+        byte[] cached=cache.get(pos);if(cached!=null&&cached.length==count){hits++;return cached.clone();}misses++;
+        if("raw".equals(mode))return remember(pos,encrypted(pos,count));
         if("ctr".equals(mode)){
             long start=pos&~15L;
             int skip=(int)(pos-start);
@@ -86,7 +98,7 @@ public final class RzArchiveRangeReader implements AutoCloseable {
                 aes.init(Cipher.ENCRYPT_MODE,new SecretKeySpec(key,"AES"));
                 byte[] stream=aes.doFinal(counters);
                 for(int i=0;i<count;i++)data[i]^=stream[skip+i];
-                Arrays.fill(stream,(byte)0);return data;
+                Arrays.fill(stream,(byte)0);return remember(pos,data);
             }catch(java.security.GeneralSecurityException e){throw new IOException("archive decryption failed",e);}
         }
         long start=pos&~15L, end=(pos+count+15)&~15L;
@@ -104,8 +116,8 @@ public final class RzArchiveRangeReader implements AutoCloseable {
             previousEnd=end;
             int skipPlain=(int)(pos-start);
             byte[] result=Arrays.copyOfRange(plain,skipPlain,skipPlain+count);
-            Arrays.fill(plain,(byte)0);return result;
+            Arrays.fill(plain,(byte)0);return remember(pos,result);
         } catch(java.security.GeneralSecurityException e){throw new IOException("archive decryption failed",e);}
     }
-    @Override public synchronized void close(){closed=true;for(Part part:parts)part.source.close();activePart=-1;Arrays.fill(key,(byte)0);Arrays.fill(initialIv,(byte)0);Arrays.fill(previousCipher,(byte)0);previousEnd=-1;}
+    @Override public synchronized void close(){closed=true;for(byte[] b:cache.values())Arrays.fill(b,(byte)0);cache.clear();cacheBytes=0;for(Part part:parts)part.source.close();activePart=-1;Arrays.fill(key,(byte)0);Arrays.fill(initialIv,(byte)0);Arrays.fill(previousCipher,(byte)0);previousEnd=-1;}
 }
