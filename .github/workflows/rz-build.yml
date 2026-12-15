@@ -44,10 +44,10 @@ jobs:
           mkdir -p release
           for abi in armeabi-v7a arm64-v8a x86 x86_64 universal; do
             src="app/build/outputs/apk/default/debug/app-default-$abi-debug.apk"
-            out="release/RZ-Player-2.0-$abi.apk"
+            out="release/RZ-Player-2.1-$abi.apk"
             cp "$src" "$out"
             "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --print-certs "$out" | grep -q '54b9c06e96abbd42d54c67cc7cc2c98d2395c75b4eeb55cf33d3d736b8d8edb2'
-            "$ANDROID_HOME/build-tools/37.0.0/aapt" dump badging "$out" | grep -q "versionCode='9200' versionName='2.0-rz'"
+            "$ANDROID_HOME/build-tools/37.0.0/aapt" dump badging "$out" | grep -q "versionCode='9300' versionName='2.1-rz'"
             "$ANDROID_HOME/build-tools/37.0.0/aapt" dump badging "$out" | grep -q "package: name='sk.rz.player.debug'"
           done
           cp installer/build/RZ-Installer.apk release/
@@ -55,9 +55,34 @@ jobs:
       - name: Upload for manual device testing, not public release yet
         uses: actions/upload-artifact@v7
         with:
-          name: rz-player-2.0-test-apks
+          name: rz-player-2.1-test-apks
           path: release/
           if-no-files-found: error
       - name: Erase signing key
         if: always()
         run: rm -f "$RZ_SIGNING_KEY"
+  draft:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Gather verified APKs and sources
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          gh run download "$GITHUB_RUN_ID" -n rz-player-2.1-test-apks -D release
+          cd release
+          sha256sum -c SHA256SUMS.txt
+          gh release download v2.0 -p RZ-Player-2.0-native-sources.tar.gz -p SOURCE-SHA256SUMS.txt
+          grep 'RZ-Player-2.0-native-sources.tar.gz$' SOURCE-SHA256SUMS.txt | sha256sum -c -
+          mv RZ-Player-2.0-native-sources.tar.gz RZ-Player-2.1-native-sources.tar.gz
+          git -C "$GITHUB_WORKSPACE" archive --format=tar HEAD | gzip -n > RZ-Player-2.1-app-source.tar.gz
+          sha256sum RZ-Player-2.1-*-source*.tar.gz > SOURCE-SHA256SUMS.txt
+          gh release create v2.1 *.apk *.tar.gz SHA256SUMS.txt SOURCE-SHA256SUMS.txt --draft --target "$GITHUB_SHA" --title "RZ Player 2.1" --notes "RZ Player 2.1 - integrated GitHub updater"
