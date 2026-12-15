@@ -7,8 +7,6 @@ jobs:
   build:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
-    env:
-      RZ_SIGNING_KEY: ${{ runner.temp }}/rz-player.keystore
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-java@v5
@@ -27,6 +25,8 @@ jobs:
           set -euo pipefail
           test -n "$KEY_B64" || { echo "Missing RZ_SIGNING_KEY_B64"; exit 1; }
           umask 077
+          export RZ_SIGNING_KEY="$RUNNER_TEMP/rz-player.keystore"
+          echo "RZ_SIGNING_KEY=$RZ_SIGNING_KEY" >> "$GITHUB_ENV"
           printf '%s' "$KEY_B64" | base64 -d > "$RZ_SIGNING_KEY"
       - name: Build all Player APKs
         run: bash gradlew :app:assembleDefaultDebug
