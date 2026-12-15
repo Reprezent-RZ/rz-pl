@@ -85,4 +85,10 @@ jobs:
           mv RZ-Player-2.0-native-sources.tar.gz RZ-Player-2.1-native-sources.tar.gz
           git -C "$GITHUB_WORKSPACE" archive --format=tar HEAD | gzip -n > RZ-Player-2.1-app-source.tar.gz
           sha256sum RZ-Player-2.1-*-source*.tar.gz > SOURCE-SHA256SUMS.txt
-          gh release create v2.1 *.apk *.tar.gz SHA256SUMS.txt SOURCE-SHA256SUMS.txt --draft --target "$GITHUB_SHA" --title "RZ Player 2.1" --notes "RZ Player 2.1 - integrated GitHub updater"
+          if gh release view v2.1 --json isDraft --jq .isDraft > "$RUNNER_TEMP/rz-draft"; then
+            test "$(cat "$RUNNER_TEMP/rz-draft")" = true
+            gh release edit v2.1 --target "$GITHUB_SHA"
+            gh release upload v2.1 *.apk *.tar.gz SHA256SUMS.txt SOURCE-SHA256SUMS.txt --clobber
+          else
+            gh release create v2.1 *.apk *.tar.gz SHA256SUMS.txt SOURCE-SHA256SUMS.txt --draft --target "$GITHUB_SHA" --title "RZ Player 2.1" --notes "RZ Player 2.1 - integrated GitHub updater"
+          fi
