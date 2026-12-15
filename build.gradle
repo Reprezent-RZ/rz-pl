@@ -3,9 +3,9 @@ buildscript {
     // CodeQL's extractor can lag behind the compiler used for shipping builds.
     ext.kotlin_version = providers.gradleProperty('codeqlKotlinVersion').getOrElse('2.5.0')
     repositories {
+        google()
         gradlePluginPortal()
         mavenCentral()
-        google()
     }
     dependencies {
         classpath 'com.android.tools.build:gradle:9.5.3'
@@ -16,8 +16,8 @@ buildscript {
 
 allprojects {
     repositories {
-        mavenCentral()
         google()
+        mavenCentral()
     }
 }
 
