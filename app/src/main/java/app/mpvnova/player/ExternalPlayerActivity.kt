@@ -71,6 +71,9 @@ class ExternalPlayerActivity : Activity() {
         rzSession = null
         clearPendingSubtitleCopy(cancel = true)
         val caller = source.getStringExtra(EXTRA_EXTERNAL_CALLER_PACKAGE) ?: resolveCallerPackage()
+        val diagExtras = source.extras
+        val diagSkip = diagExtras?.get("skip_segments")
+        Log.i("RZNuvio", "input caller=$caller skipPresent=${diagExtras?.containsKey("skip_segments") == true} skipType=${diagSkip?.javaClass?.simpleName ?: "none"} skipChars=${(diagSkip as? String)?.length ?: 0} resumePresent=${diagExtras?.containsKey("position") == true || diagExtras?.containsKey("extra_position") == true} returnResult=${diagExtras?.get("return_result") == true}")
         val playerClass = if (caller == STREMIO_PACKAGE) {
             TranslucentMPVActivity::class.java
         } else {
@@ -263,6 +266,7 @@ class ExternalPlayerActivity : Activity() {
             discardSubtitleCaches()
             val resultIntent = buildResultIntent(data)
             resultIntent.clearPermissionFlags()
+            Log.i("RZNuvio", "relay resultCode=$resultCode hasData=${data != null} positionMs=${resultIntent.extras?.get("extra_position") as? Number} durationMs=${resultIntent.extras?.get("extra_duration") as? Number} endBy=${when (resultIntent.getStringExtra("end_by")) { "playback_completion" -> "playback_completion"; "user" -> "user"; else -> "other_or_absent" }}")
             if (data != null) {
                 Log.v(
                     TAG,

@@ -18,7 +18,11 @@ internal fun MPVActivity.parseSkipSegments(extras: Bundle?) {
     skipSegments.resetForNewFile()
     hideSkipButton()
 
-    val json = extras?.getString("skip_segments")?.takeIf { it.isNotBlank() } ?: return
+    val json = extras?.getString("skip_segments")?.takeIf { it.isNotBlank() }
+    if (json == null) {
+        Log.i("RZNuvio", "parser no skip data")
+        return
+    }
     skipSegments.segments = try {
         val arr = JSONArray(json)
         (0 until arr.length()).mapNotNull { i ->
@@ -33,6 +37,7 @@ internal fun MPVActivity.parseSkipSegments(extras: Bundle?) {
     }
 
     skipSegments.syncHasActiveSegments()
+    Log.i("RZNuvio", "parser validCount=${skipSegments.segments.size} active=${skipSegments.hasActiveSegments} modes=${skipSegments.modes}")
     if (skipSegments.segments.isNotEmpty())
         Log.d(MPV_ACTIVITY_TAG, "Loaded ${skipSegments.segments.size} skip segment(s)")
 }
@@ -128,6 +133,7 @@ internal fun MPVActivity.performSegmentSkip(seg: SkipSegment) {
     val detail = getString(R.string.toast_skip_segment_detail, Utils.prettyTime(target.toInt()))
     eventUiHandler.post { showToast(skipSegmentLabel(seg.type), detail, cancel = false) }
     Log.d(MPV_ACTIVITY_TAG, "Skipped ${seg.key()} -> $target")
+    Log.i("RZNuvio", "segment skipped targetSec=$target")
 }
 
 internal fun MPVActivity.skipSegmentLabel(type: String): String = when (type.lowercase()) {
