@@ -1,0 +1,23 @@
+name: RZ Release
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Prepare draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh run download 49482244174 -n rz-player-2.0-test-apks -D release
+          cd release
+          sha256sum -c SHA256SUMS.txt
+          gh release create v2.0 *.apk SHA256SUMS.txt \
+            --draft \
+            --target 9671d7221b28aa3b05e4cd7f9469ab5fc80a6587 \
+            --title "RZ Player 2.0" \
+            --notes "RZ Player 2.0"
