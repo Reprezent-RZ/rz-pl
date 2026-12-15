@@ -49,6 +49,64 @@ public final class RzArchiveProxy {
         }
         return all;
     }
+    // Demand-driven transport: retains a bounded range connection across adjacent reads.
+    // The existing block transport remains available if a streaming connection fails.
+    private static final class StreamingSource implements RzArchiveRangeReader.Source {
+        private final URL url;
+        private final long total, limit;
+        private HttpURLConnection connection;
+        private InputStream input;
+        private long next, last;
+        private boolean fallback;
+        StreamingSource(URL url,long total,long limit) {
+            this.url=url;this.total=total;this.limit=limit;
+        }
+        private void disconnect() {
+            if(connection!=null)connection.disconnect();
+            if(input!=null)try{input.close();}catch(IOException ignored){}
+            connection=null;input=null;
+        }
+        private void open(long offset) throws IOException {
+            disconnect();
+            connection=connect(url);
+            connection.setReadTimeout(5000);
+            connection.setRequestProperty("Range","bytes="+offset+"-"+(limit-1));
+            if(connection.getResponseCode()!=206)throw new IOException("stream range failed");
+            String h=connection.getHeaderField("Content-Range");
+            Matcher m=RESPONSE.matcher(h==null?"":h);
+            if(!m.matches()||Long.parseLong(m.group(1))!=offset||
+                Long.parseLong(m.group(3))!=total)throw new IOException("invalid stream range");
+            last=Long.parseLong(m.group(2));
+            if(last<offset||last>=limit)throw new IOException("invalid stream length");
+            input=connection.getInputStream();next=offset;
+        }
+        @Override public synchronized byte[] read(long offset,int length) throws IOException {
+            if(offset<0||length<0||offset>limit-length)throw new IOException("invalid stream request");
+            if(fallback)return upstream(url,total,offset,length);
+            byte[] data=new byte[length];int done=0, failures=0;
+            while(done<length){
+                if(Thread.currentThread().isInterrupted()){disconnect();throw new IOException("stream interrupted");}
+                try {
+                    if(input==null||next!=offset+done||next>last)open(offset+done);
+                    int n=input.read(data,done,(int)Math.min(length-done,last-next+1));
+                    if(n<0)throw new EOFException("stream truncated");
+                    if(n==0)throw new IOException("empty stream read");
+                    done+=n;next+=n;
+                    if(next>last)disconnect();
+                }catch(IOException e){
+                    disconnect();
+                    if(++failures>=2){
+                        fallback=true;
+                        byte[] tail=upstream(url,total,offset+done,length-done);
+                        System.arraycopy(tail,0,data,done,tail.length);
+                        break;
+                    }
+                }
+            }
+            return data;
+        }
+        synchronized void close(){disconnect();}
+    }
     public static boolean matches(String address) {
         try{URL u=new URL(address);return u.getPath().endsWith("/rzplayer.mkv");}catch(Exception e){return false;}
     }
