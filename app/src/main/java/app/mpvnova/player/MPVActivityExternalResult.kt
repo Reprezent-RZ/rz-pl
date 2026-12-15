@@ -74,7 +74,6 @@ internal fun MPVActivity.buildExternalPlaybackResultIntent(endBy: String): Inten
         MPV_ACTIVITY_TAG,
         "external-result: end_by=$endBy position=$safePosition duration=$safeDuration"
     )
-    Log.i("RZNuvio", "player result endBy=$endBy positionMs=$safePosition durationMs=$safeDuration")
     return Intent(RESULT_INTENT).apply {
         data = if (intent.data?.scheme == "file") null else intent.data
         putExtra("position", safePosition.toInt())

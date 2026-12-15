@@ -2,7 +2,7 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <string name="preset_transfer_import_title">Importovat preset</string>
     <string name="preset_transfer_import_confirm">Uložit %1$s jako nový preset?</string>
-    <string name="preset_transfer_import_action">Import</string>
+    <string name="preset_transfer_import_action">Importovat</string>
     <string name="preset_transfer_rename_action">Přejmenovat</string>
     <string name="preset_transfer_duplicate">Přednastavený název %1$s již existuje. Vyberte jiný název pro import tohoto presetu.</string>
     <string name="preset_transfer_limit">Můžete uložit až 24 presets. Smazat přednastavený soubor před uložením dalšího.</string>

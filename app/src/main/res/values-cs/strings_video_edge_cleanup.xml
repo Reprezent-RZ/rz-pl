@@ -1,13 +1,13 @@
 <?xml version='1.0' encoding='UTF-8'?>
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <string name="video_edge_cleanup_title">Úklid artefaktu na dně</string>
-    <string name="video_edge_cleanup_summary">Plodiny spodní řady obrázků pro skrytí artefaktů; nespravuje dekodér. Automatické udržuje Fire TV workound.On ovlivňuje všechna videa na tomto zařízení. Stávající vlastní plodiny jsou ponechány nezměněné.</string>
+    <string name="video_edge_cleanup_title">Odstranění vad spodního okraje</string>
+    <string name="video_edge_cleanup_summary">Ořezává spodní řádky obrazu, aby skryl vady; neopravuje dekodér. Automatický režim zachová řešení pro Fire TV. Zapnuto se použije u všech videí. Vlastní ořez zůstává nezměněn.</string>
     <string-array name="video_edge_cleanup_entries">
-        <item>Automatické</item>
-        <item>Vypnout</item>
-        <item>Zapnout - střih 8 pixelů</item>
-        <item>Zapnout - trim 16 pixelů</item>
-        <item>Zapnout - lemování 24 pixelů</item>
-        <item>Zapnout - trim 32 pixelů</item>
+        <item>Automaticky</item>
+        <item>Vypnuto</item>
+        <item>Zapnuto – ořez 8 px</item>
+        <item>Zapnuto – ořez 16 px</item>
+        <item>Zapnuto – ořez 24 px</item>
+        <item>Zapnuto – ořez 32 px</item>
     </string-array>
 </resources>

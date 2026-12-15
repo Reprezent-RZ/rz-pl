@@ -1,16 +1,16 @@
 <?xml version='1.0' encoding='UTF-8'?>
 <resources xmlns:tools="http://schemas.android.com/tools">
     <string name="appearance_editor_actions">Editor akcií</string>
-    <string name="appearance_editor_undo">Vrátiť späť poslednú zmenu</string>
-    <string name="appearance_editor_redo">Zmena znovu</string>
-    <string name="appearance_editor_revert">Vrátiť späť do pri otvorení editora</string>
+    <string name="appearance_editor_undo">Vrátiť poslednú zmenu</string>
+    <string name="appearance_editor_redo">Zopakovať zmenu</string>
+    <string name="appearance_editor_revert">Vrátiť stav pri otvorení editora</string>
     <string name="appearance_editor_export">Exportovať tento prednastavený</string>
     <string name="appearance_editor_import">Importovať prednastavené</string>
-    <string name="appearance_copy_title_surface">Kopírovať povrch titulku panelu</string>
-    <string name="appearance_copy_clock_surface">Kopírovať povrch hodinového panelu</string>
-    <string name="appearance_copy_player_surface">Kopírovať panel prehrávača povrch</string>
-    <string name="appearance_copy_title">Kopírovať titulok na hodiny</string>
-    <string name="appearance_copy_clock">Kopírovať vzhľad hodín na titulok</string>
-    <string name="appearance_copy_surface_detail">Farby, pozadie a len okraj. Rozloženie zostáva nezmenené.</string>
-    <string name="appearance_copy_detail">Pozadie a textový štýl. Pozície a viditeľnosť zostávajú nezmenené.</string>
+    <string name="appearance_copy_title_surface">Skopírovať pozadie názvu</string>
+    <string name="appearance_copy_clock_surface">Skopírovať pozadie hodín</string>
+    <string name="appearance_copy_player_surface">Skopírovať pozadie ovládacieho panela</string>
+    <string name="appearance_copy_title">Preniesť vzhľad názvu na hodiny</string>
+    <string name="appearance_copy_clock">Preniesť vzhľad hodín na názov</string>
+    <string name="appearance_copy_surface_detail">Iba farby, pozadie a okraje. Rozloženie sa nezmení.</string>
+    <string name="appearance_copy_detail">Iba pozadie a štýl textu. Poloha a viditeľnosť sa nezmenia.</string>
 </resources>

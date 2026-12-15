@@ -3,14 +3,14 @@
     <string name="rz_update_title">Aktualizácia aplikácie</string>
     <string name="rz_update_summary">Skontrolovať novú verziu RZ Playera na GitHube.</string>
     <string name="rz_update_checking">Kontrolujem aktualizáciu…</string>
-    <string name="rz_update_current">Máš najnovšiu verziu.</string>
-    <string name="rz_update_failed_check">Aktualizáciu sa nepodarilo skontrolovať. Skús neskôr.</string>
+    <string name="rz_update_current">Máte najnovšiu verziu.</string>
+    <string name="rz_update_failed_check">Aktualizáciu sa nepodarilo skontrolovať. Skúste neskôr.</string>
     <string name="rz_update_available">Je dostupná nová verzia RZ Playera</string>
-    <string name="rz_update_offer">Verzia %1$s · %2$s MB. Chceš aktualizovať?</string>
+    <string name="rz_update_offer">Verzia %1$s · %2$s MB. Chcete aktualizovať?</string>
     <string name="rz_update_later">Neskôr</string>
     <string name="rz_update_install">Aktualizovať</string>
     <string name="rz_update_downloading">Sťahujem aktualizáciu…</string>
     <string name="rz_update_failed_download">Sťahovanie alebo overenie APK zlyhalo. Nič sa nenainštalovalo.</string>
     <string name="rz_update_failed_install">Inštalátor Androidu sa nepodarilo spustiť.</string>
-    <string name="rz_update_permission_denied">Povoľ RZ Playeru inštalovať aktualizácie v nastaveniach Androidu.</string>
+    <string name="rz_update_permission_denied">Povoľte RZ Playeru inštaláciu aktualizácií v nastaveniach Androidu.</string>
 </resources>

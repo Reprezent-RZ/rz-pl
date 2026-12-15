@@ -1,6 +1,6 @@
 <?xml version='1.0' encoding='UTF-8'?>
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <string name="os_downloads_load_failed">Titulok stiahnutý, ale hráč ho nemohol načítať. Zlyhalo sťahovanie bolo odstránené.</string>
+    <string name="os_downloads_load_failed">Titulky sa stiahli, ale prehrávač ich nedokázal načítať. Neúspešný súbor bol odstránený.</string>
     <string name="os_downloads_title">Stiahnuté titulky</string>
     <string name="os_downloads_action">Sťahovanie</string>
     <string name="os_downloads_remove">Odstrániť titulok</string>

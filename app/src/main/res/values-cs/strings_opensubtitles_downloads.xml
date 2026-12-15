@@ -1,9 +1,9 @@
 <?xml version='1.0' encoding='UTF-8'?>
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <string name="os_downloads_load_failed">Subtitle stažen, ale hráč nemohl načíst. Neúspěšné stahování bylo odstraněno.</string>
+    <string name="os_downloads_load_failed">Titulky se stáhly, ale přehrávač je nedokázal načíst. Neúspěšný soubor byl odstraněn.</string>
     <string name="os_downloads_title">Stáhnout titulky</string>
     <string name="os_downloads_action">Soubory ke stažení</string>
     <string name="os_downloads_remove">Odstranit titulek</string>
     <string name="os_downloads_empty">Žádné stažené titulky pro toto video.</string>
-    <string name="os_downloads_track_title">OpenSubtitles Downloadedglitazon: %1$s</string>
+    <string name="os_downloads_track_title">OpenSubtitles (stažené): %1$s</string>
 </resources>

@@ -2,7 +2,7 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <string name="preset_transfer_import_title">Prednastavené importy</string>
     <string name="preset_transfer_import_confirm">Uložiť %1$s  ako novú prednastavenú?</string>
-    <string name="preset_transfer_import_action">Dovoz</string>
+    <string name="preset_transfer_import_action">Importovať</string>
     <string name="preset_transfer_rename_action">Premenovať</string>
     <string name="preset_transfer_duplicate">Prednastavené %1$s  už existuje. Vyberte iný názov pre import túto prednastavenú.</string>
     <string name="preset_transfer_limit">Môžete uložiť až 24 prednastavení. Pred nastavením vymazať prednastavenú možnosť.</string>

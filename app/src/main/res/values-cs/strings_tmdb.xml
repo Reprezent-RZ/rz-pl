@@ -1,17 +1,17 @@
 <?xml version='1.0' encoding='UTF-8'?>
 <resources xmlns:tools="http://schemas.android.com/tools">
     <string name="tmdb_category">Vyhledávání názvu</string>
-    <string name="tmdb_lookup_title">Vyhledat tituly s TMDB</string>
-    <string name="tmdb_lookup_summary">Použijte TMDB tituly pro odpovídající pořady a videa, nebo filmy se známým rokem. Odesílá vyčištěné tituly a sezónní čísla epizod na TMDB. Udržuje místní tituly, když není nalezen žádný jasný zápas. Epizoda objednávání se může lišit mezi vydáními a TMDB.</string>
+    <string name="tmdb_lookup_title">Vyhledávat názvy přes TMDB</string>
+    <string name="tmdb_lookup_summary">Používá názvy seriálů, epizod a filmů se známým rokem z TMDB. Odesílá upravený název a číslo série a epizody. Pokud se nenajde jednoznačná shoda, zachová místní název. Číslování epizod se mezi vydáními a TMDB může lišit.</string>
     <string name="tmdb_token_title">TMDB API klíč</string>
-    <string name="tmdb_token_missing">Nestanoveno</string>
+    <string name="tmdb_token_missing">Nenastaveno</string>
     <string name="tmdb_token_saved">Klíč uložen. Uložit znovu pro ověření s TMDB.</string>
     <string name="tmdb_key_checking">Ověřuji pomocí TMDB pseudonymu2026</string>
     <string name="tmdb_key_verified">Poslední kontrola: ověřeno TMDB</string>
     <string name="tmdb_key_rejected">Zamítnuto TMDB. Zkontrolujte nebo nahraďte klávesu API.</string>
-    <string name="tmdb_key_unavailable">Nelze ověřit pomocí TMDB. Klíč je uložen, zkontrolujte spojení a znovu uložit pro retrye.</string>
+    <string name="tmdb_key_unavailable">Ověření přes TMDB se nezdařilo. Klíč je uložen; zkontrolujte připojení a zkuste uložit znovu.</string>
     <string name="tmdb_token_removed">Odebráno z kreditu</string>
-    <string name="tmdb_token_help">Zadejte 32-znak API Key z themoviedb.orgazmus settingsgesellapi. Nezadejte API Access Token nebo váš účet password. Uložení klávesy s TMDB. Uloženo pouze na tomto zařízení a vyloučeno z záloh a podpory exports. Vymazat toto pole a uložit odstranit.</string>
+    <string name="tmdb_token_help">Zadejte 32znakový API klíč z themoviedb.org/settings/api. Nezadávejte API Read Access Token ani heslo účtu. Při uložení se klíč ověří přes TMDB. Ukládá se pouze v zařízení, mimo zálohy a diagnostiku. Vymazáním pole a uložením klíč odstraníte.</string>
     <string name="tmdb_token_invalid">Zadejte 32- znak TMDB API Key pomocí písmen A až F a čísel 0 až 9, ne přečtený přístupový token nebo účet password. Vymazat pole pro odstranění uloženého kreditu.</string>
     <string name="tmdb_token_save_failed">Nepodařilo se zachránit důvěryhodnost. Prosím zkuste to znovu.</string>
     <string name="tmdb_attribution">Tento produkt používá TMDB API, ale není schválen ani certifikován TMDB.</string>
