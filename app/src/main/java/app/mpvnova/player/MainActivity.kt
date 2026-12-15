@@ -53,6 +53,8 @@ class MainActivity :
 
     private val updateManagerDelegate = lazy { AppUpdateManager(this) }
     private val updateManager by updateManagerDelegate
+    private val rzUpdates by lazy { RzUpdateController(this) }
+    private var rzStartCheck = false
     private var checkedForUpdatesThisSession = false
     private var homeUpdateRunnable: Runnable? = null
     private var pendingPaneMountRunnable: Runnable? = null
@@ -102,6 +104,7 @@ class MainActivity :
         appliedThemeCustomization = AppearanceTheme.currentCustomization(this)
         appliedUiFont = UiFont.currentValue(this)
         super.onCreate(savedInstanceState)
+        rzStartCheck = savedInstanceState == null
 
         enableEdgeToEdge()
         binding = ActivityMainBinding.inflate(layoutInflater)
@@ -131,14 +134,22 @@ class MainActivity :
             recreate()
             return
         }
-
+        rzUpdates.resume(rzStartCheck)
+        rzStartCheck = false
     }
 
     override fun onPause() {
+        rzUpdates.pause()
         isResumedState = false
         homeUpdateRunnable?.let(binding.root::removeCallbacks)
         homeUpdateRunnable = null
         super.onPause()
+    }
+
+    @Deprecated("Activity result callback")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        rzUpdates.activityResult(requestCode, resultCode)
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -175,6 +186,7 @@ class MainActivity :
     }
 
     override fun onDestroy() {
+        rzUpdates.destroy()
         homeUpdateRunnable?.let(binding.root::removeCallbacks)
         homeUpdateRunnable = null
         cancelPendingPaneMount()
@@ -344,6 +356,10 @@ class MainActivity :
     }
 
     internal fun openSettingsCategory(category: SettingsCategory) {
+        if (category == SettingsCategory.APP_UPDATES) {
+            rzUpdates.check(true)
+            return
+        }
         cancelPendingPaneMount()
         val transition = ShellNavigationState.openSettingsCategory(shellState, category)
         applyTransition(transition, focusRail = false, focusPane = true)
@@ -383,11 +399,7 @@ class MainActivity :
     fun checkForHomeUpdatesOnce() {
         if (checkedForUpdatesThisSession) return
         checkedForUpdatesThisSession = true
-        updateManager.checkForUpdates(
-            showIfCurrent = false,
-            respectIgnored = true,
-            showProgress = false,
-        )
+        // Startup checks are handled by RzUpdateController, never by the upstream updater.
     }
 
     private fun restoreOrInitState(savedInstanceState: Bundle?) {
