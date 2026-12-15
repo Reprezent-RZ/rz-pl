@@ -239,11 +239,17 @@ public final class RzUpdateController {
         PackageManager pm = activity.getPackageManager();
         int flags = Build.VERSION.SDK_INT >= 28 ? PackageManager.GET_SIGNING_CERTIFICATES : PackageManager.GET_SIGNATURES;
         PackageInfo candidate = pm.getPackageArchiveInfo(apk.getPath(), flags);
+        Signature[] sigs = candidate == null ? null : Build.VERSION.SDK_INT >= 28
+                ? (candidate.signingInfo == null ? null : candidate.signingInfo.getApkContentsSigners()) : candidate.signatures;
+        if (Build.VERSION.SDK_INT >= 28 && (candidate == null || sigs == null || sigs.length == 0)) {
+            android.util.Log.i("RZPlayerUpdater", "Archive signingInfo unavailable; trying legacy signature API");
+            candidate = pm.getPackageArchiveInfo(apk.getPath(), PackageManager.GET_SIGNATURES);
+            sigs = candidate == null ? null : candidate.signatures;
+        }
         PackageInfo installed = pm.getPackageInfo(activity.getPackageName(), 0);
         if (candidate == null || !activity.getPackageName().equals(candidate.packageName) || code(candidate) <= code(installed)
                 || compareVersions(candidate.versionName, installed.versionName) <= 0
                 || (tag != null && compareVersions(candidate.versionName, tag) != 0)) throw new SecurityException("version/package");
-        Signature[] sigs = Build.VERSION.SDK_INT >= 28 ? (candidate.signingInfo == null ? null : candidate.signingInfo.getApkContentsSigners()) : candidate.signatures;
         if (sigs == null || sigs.length != 1 || !CERT.equals(hex(MessageDigest.getInstance("SHA-256").digest(sigs[0].toByteArray())))) throw new SecurityException("certificate");
     }
     private void installReady() {
