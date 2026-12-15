@@ -172,6 +172,7 @@ public final class RzArchiveProxy {
         private final ExecutorService workers=new ThreadPoolExecutor(0,4,30,TimeUnit.SECONDS,new SynchronousQueue<>());
         private final Set<Socket> clients=Collections.synchronizedSet(new HashSet<>());
         private volatile boolean closed=false;
+        private final java.util.concurrent.atomic.AtomicLong generation=new java.util.concurrent.atomic.AtomicLong();
         private final Thread acceptor;
         Session(RzArchiveRangeReader reader, boolean mp4) throws IOException {
             this.reader=reader;
@@ -214,9 +215,10 @@ public final class RzArchiveProxy {
                 }
                 header(out,range==null?"200 OK":"206 Partial Content","Content-Type: "+mime+"\r\nAccept-Ranges: bytes\r\nContent-Length: "+(end-start+1)+"\r\n"+(range==null?"":"Content-Range: bytes "+start+"-"+end+"/"+size+"\r\n"));
                 if("HEAD".equals(request[0]))return;
-                for(long pos=start;pos<=end&&!closed;){
+                long ticket=generation.incrementAndGet();
+                for(long pos=start;pos<=end&&!closed&&generation.get()==ticket;){
                     int n=(int)Math.min(CHUNK,end-pos+1);
-                    byte[] data=reader.read(pos,n);out.write(data);out.flush();pos+=n;
+                    byte[] data=reader.read(pos,n);if(generation.get()!=ticket||closed)break;out.write(data);out.flush();pos+=n;
                 }
             }catch(Exception ignored){/* no credentials, paths or crypto in logs */}
             finally{clients.remove(s);}
@@ -225,7 +227,7 @@ public final class RzArchiveProxy {
             out.write(("HTTP/1.1 "+status+"\r\n"+fields+"Cache-Control: no-store\r\nConnection: close\r\n\r\n").getBytes(StandardCharsets.US_ASCII));out.flush();
         }
         public void close(){
-            if(closed)return;closed=true;try{server.close();}catch(IOException ignored){}
+            if(closed)return;closed=true;generation.incrementAndGet();try{server.close();}catch(IOException ignored){}
             synchronized(clients){for(Socket s:clients)try{s.close();}catch(IOException ignored){}}
             workers.shutdownNow();new Thread(reader::close,"rz-archive-cleanup").start();
         }
