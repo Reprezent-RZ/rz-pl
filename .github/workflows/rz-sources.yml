@@ -1,0 +1,37 @@
+name: RZ Corresponding Sources
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  sources:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: 9671d7221b28aa3b05e4cd7f9469ab5fc80a6587
+          persist-credentials: false
+      - name: Fetch pinned native source dependencies
+        working-directory: buildscripts
+        run: |
+          set -o pipefail
+          bash -e ./include/download-deps.sh
+      - name: Vendor locked Rust dependencies
+        working-directory: native/anitomy
+        run: cargo vendor --locked vendor > cargo-vendor-config.toml
+      - name: Create corresponding source archive
+        run: |
+          set -euo pipefail
+          git archive --format=tar HEAD | gzip -n > RZ-Player-2.0-app-source.tar.gz
+          tar --exclude-vcs -czf RZ-Player-2.0-native-sources.tar.gz buildscripts native/anitomy app/src/main/jni LICENSE COPYING.GPLv3
+          tar -tzf RZ-Player-2.0-native-sources.tar.gz >/dev/null
+          sha256sum RZ-Player-2.0-*-source*.tar.gz > SOURCE-SHA256SUMS.txt
+      - name: Attach source to draft only
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          test "$(gh release view v2.0 --json isDraft --jq .isDraft)" = true
+          gh release upload v2.0 RZ-Player-2.0-app-source.tar.gz RZ-Player-2.0-native-sources.tar.gz SOURCE-SHA256SUMS.txt
