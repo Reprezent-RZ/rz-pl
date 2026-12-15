@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rz_update_title">App updates</string>
+    <string name="rz_update_summary">Check for a newer RZ Player version on GitHub.</string>
+    <string name="rz_update_checking">Checking for an update…</string>
+    <string name="rz_update_current">You already have the latest version.</string>
+    <string name="rz_update_failed_check">Could not check for an update. Try again later.</string>
+    <string name="rz_update_available">A new RZ Player version is available</string>
+    <string name="rz_update_offer">Version %1$s · %2$s MB. Would you like to update?</string>
+    <string name="rz_update_later">Later</string>
+    <string name="rz_update_install">Update</string>
+    <string name="rz_update_downloading">Downloading verified update…</string>
+    <string name="rz_update_failed_download">Download or APK verification failed. Nothing was installed.</string>
+    <string name="rz_update_failed_install">Could not start the Android installer.</string>
+    <string name="rz_update_permission_denied">Allow RZ Player to install updates in Android settings.</string>
+</resources>
