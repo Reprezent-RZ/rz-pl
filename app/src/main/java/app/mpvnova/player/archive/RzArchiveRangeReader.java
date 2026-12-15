@@ -29,6 +29,8 @@ public final class RzArchiveRangeReader implements AutoCloseable {
     private final long size, cipherSize;
     private final String mode;
     private boolean closed;
+    private long previousEnd=-1;
+    private final byte[] previousCipher=new byte[16];
     public RzArchiveRangeReader(List<Part> parts, long size, byte[] key, byte[] iv) {
         this(parts,size,key,iv,"cbc");
     }
@@ -87,18 +89,21 @@ public final class RzArchiveRangeReader implements AutoCloseable {
         }
         long start=pos&~15L, end=(pos+count+15)&~15L;
         // Preceding ciphertext block supplies CBC IV for arbitrary seeks; it can itself span volumes.
-        long fetchStart=start==0?0:start-16;
+        boolean reuse=start!=0 && previousEnd==start;
+        long fetchStart=start==0||reuse?start:start-16;
         byte[] cipherBytes=encrypted(fetchStart,(int)(end-fetchStart));
-        byte[] iv=start==0?initialIv:Arrays.copyOf(cipherBytes,16);
-        int skipCipher=start==0?0:16;
+        byte[] iv=start==0?initialIv:reuse?previousCipher:Arrays.copyOf(cipherBytes,16);
+        int skipCipher=start==0||reuse?0:16;
         try {
             Cipher cipher=Cipher.getInstance("AES/CBC/NoPadding");
             cipher.init(Cipher.DECRYPT_MODE,new SecretKeySpec(key,"AES"),new IvParameterSpec(iv));
             byte[] plain=cipher.doFinal(cipherBytes,skipCipher,cipherBytes.length-skipCipher);
+            System.arraycopy(cipherBytes,cipherBytes.length-16,previousCipher,0,16);
+            previousEnd=end;
             int skipPlain=(int)(pos-start);
             byte[] result=Arrays.copyOfRange(plain,skipPlain,skipPlain+count);
             Arrays.fill(plain,(byte)0);return result;
         } catch(java.security.GeneralSecurityException e){throw new IOException("archive decryption failed",e);}
     }
-    @Override public synchronized void close(){closed=true;Arrays.fill(key,(byte)0);Arrays.fill(initialIv,(byte)0);}
+    @Override public synchronized void close(){closed=true;Arrays.fill(key,(byte)0);Arrays.fill(initialIv,(byte)0);Arrays.fill(previousCipher,(byte)0);previousEnd=-1;}
 }
