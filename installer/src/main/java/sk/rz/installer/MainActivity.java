@@ -86,7 +86,7 @@ public final class MainActivity extends Activity {
  }
  static boolean allowed(URL u){String h=u.getHost();return "https".equals(u.getProtocol())&&u.getUserInfo()==null&&(u.getPort()==-1||u.getPort()==443)&&(h.equals("api.github.com")||h.equals("github.com")||h.equals("release-assets.githubusercontent.com")||h.equals("objects.githubusercontent.com")||h.equals("github-releases.githubusercontent.com"));}
  static HttpURLConnection connect(String s)throws Exception{URL u=new URL(s);for(int i=0;i<6;i++){
-   if(!allowed(u))throw new IOException("Unexpected origin");HttpURLConnection c=(HttpURLConnection)u.openConnection();c.setInstanceFollowRedirects(false);c.setConnectTimeout(15000);c.setReadTimeout(30000);c.setRequestProperty("User-Agent","RZ-Installer/1.0");c.setRequestProperty("Accept-Encoding","identity");
+   if(!allowed(u))throw new IOException("Unexpected origin");HttpURLConnection c=(HttpURLConnection)u.openConnection();c.setInstanceFollowRedirects(false);c.setConnectTimeout(15000);c.setReadTimeout(30000);c.setRequestProperty("User-Agent","RZ-Installer/1.1");c.setRequestProperty("Accept-Encoding","identity");
    int r=c.getResponseCode();if(r==301||r==302||r==303||r==307||r==308){String loc=c.getHeaderField("Location");c.disconnect();if(loc==null)throw new IOException("redirect");u=new URL(u,loc);continue;}
    if(r!=200){c.disconnect();throw new IOException("HTTP "+r);}return c;
  }throw new IOException("redirect limit");}
@@ -94,18 +94,30 @@ public final class MainActivity extends Activity {
  static String hex(byte[] b){StringBuilder s=new StringBuilder();for(byte x:b)s.append(String.format(Locale.ROOT,"%02x",x&255));return s.toString();}
  void getApk(){if(busy||asset==null)return;Asset a=asset;setBusy(true);progress.setIndeterminate(false);progress.setProgress(0);msg(tr("Sťahujem ")+a.name+"…");
  new Thread(()->{File part=new File(getCacheDir(),"player.part");File apk=new File(getCacheDir(),"player.apk");part.delete();apk.delete();
+   String stage="DOWNLOAD";
    try{MessageDigest sha=MessageDigest.getInstance("SHA-256");HttpURLConnection c=connect(a.url);long total=0;int last=-1;
      try(InputStream in=c.getInputStream();FileOutputStream o=new FileOutputStream(part)){byte[] buf=new byte[65536];int n;while((n=in.read(buf))!=-1){total+=n;if(total>a.size||total>MAX)throw new IOException("size");o.write(buf,0,n);sha.update(buf,0,n);int pct=(int)(100*total/a.size);if(pct!=last){last=pct;final int p=pct;runOnUiThread(()->progress.setProgress(p));}}}finally{c.disconnect();}
-     if(total!=a.size)throw new IOException("truncated");if(a.digest.startsWith("sha256:")&&!a.digest.substring(7).equalsIgnoreCase(hex(sha.digest())))throw new SecurityException("digest");
-     if(!part.renameTo(apk))throw new IOException("rename");PackageInfo pi=verify(apk);PackageInfo old=current();
+     stage="SIZE"; if(total!=a.size)throw new IOException("truncated");stage="SHA256";if(a.digest.startsWith("sha256:")&&!a.digest.substring(7).equalsIgnoreCase(hex(sha.digest())))throw new SecurityException("digest");
+     stage="CACHE";if(!part.renameTo(apk))throw new IOException("rename");stage="APK_VERIFY";PackageInfo pi=verify(apk);PackageInfo old=current();
      if(old!=null&&code(pi)<code(old))throw new SecurityException("downgrade");
      runOnUiThread(()->{setBusy(false);if(old!=null&&code(pi)==code(old)){apk.delete();msg("Najnovšia verzia je už nainštalovaná.");}else{msg("APK overené. Potvrď inštaláciu.");install();}});
-   }catch(Exception e){part.delete();apk.delete();runOnUiThread(()->{setBusy(false);msg("Sťahovanie alebo overenie APK zlyhalo. Inštalácia sa nezačne.");});}
+   }catch(Exception e){String why=stage+" / "+e.getClass().getSimpleName();if("APK_VERIFY".equals(stage)&&e instanceof SecurityException)why+=" / "+e.getMessage();final String diagnostic=why;android.util.Log.e("RZInstaller",diagnostic);part.delete();apk.delete();runOnUiThread(()->{setBusy(false);msg("Sťahovanie alebo overenie APK zlyhalo. Inštalácia sa nezačne.");status.append("\n"+diagnostic);});}
  }).start();}
  PackageInfo verify(File f)throws Exception{int flags=Build.VERSION.SDK_INT>=28?PackageManager.GET_SIGNING_CERTIFICATES:PackageManager.GET_SIGNATURES;
-   PackageInfo pi=getPackageManager().getPackageArchiveInfo(f.getPath(),flags);if(pi==null||!PKG.equals(pi.packageName))throw new SecurityException("package");
-   android.content.pm.Signature[] signatures=Build.VERSION.SDK_INT>=28?pi.signingInfo.getApkContentsSigners():pi.signatures;
-   if(signatures==null||signatures.length!=1||!CERT.equals(hex(MessageDigest.getInstance("SHA-256").digest(signatures[0].toByteArray()))))throw new SecurityException("signature");return pi;
+   PackageManager pm=getPackageManager();PackageInfo pi=pm.getPackageArchiveInfo(f.getPath(),flags);
+   android.content.pm.Signature[] signatures=null;
+   if(pi!=null)signatures=Build.VERSION.SDK_INT>=28?(pi.signingInfo==null?null:pi.signingInfo.getApkContentsSigners()):pi.signatures;
+   // Android 9 vendor frameworks sometimes expose archive signatures only through the legacy flag.
+   // Only fall back when the new API supplied no signer; an actual signer mismatch is never ignored.
+   if(Build.VERSION.SDK_INT>=28&&(pi==null||signatures==null||signatures.length==0)){
+     android.util.Log.i("RZInstaller","Archive signingInfo unavailable; trying legacy signature API");
+     pi=pm.getPackageArchiveInfo(f.getPath(),PackageManager.GET_SIGNATURES);
+     signatures=pi==null?null:pi.signatures;
+   }
+   if(pi==null)throw new SecurityException("ARCHIVE_PARSE_NULL");
+   if(!PKG.equals(pi.packageName))throw new SecurityException("PACKAGE_MISMATCH");
+   if(signatures==null||signatures.length!=1)throw new SecurityException("SIGNERS_MISSING_OR_MULTIPLE");
+   if(!CERT.equals(hex(MessageDigest.getInstance("SHA-256").digest(signatures[0].toByteArray()))))throw new SecurityException("CERT_MISMATCH");return pi;
  }
  void install(){File apk=new File(getCacheDir(),"player.apk");if(!apk.exists())return;
    try{verify(apk);if(Build.VERSION.SDK_INT>=26&&!getPackageManager().canRequestPackageInstalls()){
