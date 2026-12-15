@@ -1,0 +1,16 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="appearance_editor_actions">Editorské akce</string>
+    <string name="appearance_editor_undo">Zrušit poslední změnu</string>
+    <string name="appearance_editor_redo">Znovu změnit</string>
+    <string name="appearance_editor_revert">Vrátit se do doby, kdy se editor otevřel</string>
+    <string name="appearance_editor_export">Exportovat tento preset</string>
+    <string name="appearance_editor_import">Importovat předvolby</string>
+    <string name="appearance_copy_title_surface">Kopírovat povrch panelu titulků</string>
+    <string name="appearance_copy_clock_surface">Plocha kopírovacího panelu hodin</string>
+    <string name="appearance_copy_player_surface">Kopírovat plochu lišty přehrávače</string>
+    <string name="appearance_copy_title">Kopírovat název vzhledu do hodin</string>
+    <string name="appearance_copy_clock">Kopírovat vzhled hodin do názvu</string>
+    <string name="appearance_copy_surface_detail">Barvy, pozadí a hranice zůstávají nezměněny.</string>
+    <string name="appearance_copy_detail">Pozadí a textový styl pouze. Pozice a viditelnost zůstávají nezměněny.</string>
+</resources>

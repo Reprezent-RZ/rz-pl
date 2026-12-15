@@ -1,0 +1,36 @@
+RZ Player 2.0 – zostavenie a vydanie
+==================================
+Cieľový verejný repozitár: Reprezent-RZ/rz-pl (bez popisu).
+Je potrebné ho vytvoriť na GitHube; konektor nevie vytvoriť repozitár
+alebo nahrať release asset. Pri kontrole vrátil 404.
+RZ Installer je už zostavený, Player 2.0 ešte nie (Gradle závislosti).
+Nepremeňovať staré APK 1.5 za 2.0.
+
+1. Zdroj z tohto ZIP-u rozbaľ. Pre zostavenie cez Actions nahraj OBSAH
+   priečinka nova-src do build repozitára, napr. súkromného rz-pl-build.
+   Nespúšťajú sa staré upstream workflows; sú archivované v docs.
+2. V Settings > Secrets and variables > Actions nastav secret
+   RZ_SIGNING_KEY_B64 na base64 súboru debug.keystore z tvojej súkromnej
+   zálohy RZ Player 1.4. Na svojom zariadení:
+     base64 -w 0 debug.keystore
+   Hodnotu nezverejňuj, neposielaj do chatu, nedávaj do repozitára.
+   Kľúč musí mať SHA-256 certifikátu:
+   54b9c06e96abbd42d54c67cc7cc2c98d2395c75b4eeb55cf33d3d736b8d8edb2
+3. Actions > RZ Player build > Run workflow. Výstup je testovací artifact
+   rz-player-2.0-test-apks. Workflow zatiaľ nebol na GitHube spustený.
+4. Najskôr test na TV i mobile: aktualizácia 1.5 bez straty nastavení,
+   prehrávanie, dotyk, externé otvorenie v Nuvio, MP4/MKV archívy.
+5. Až po teste vytvor v rz-pl release v2.0, pridaj všetkých 5 APK
+   RZ-Player-2.0-<abi>.apk, RZ-Installer.apk, SHA256SUMS.txt.
+   Vydanie označ ako Latest (nie draft/prerelease). Do release pridaj aj
+   zodpovedajúce zdrojové kódy a licenčné dokumenty vrátane upstream
+   natívnych zdrojov/skriptov podľa GPL; samotné APK nestačí.
+   Zdrojové kódy upravenej appky a build skripty sú v tomto ZIP-e.
+   Závislosti a pôvodné native source revisions sú v buildscripts/
+   a app/src/main/assets/licenses. Over úplnosť licenčných zdrojov
+   pred verejným vydaním, najmä FFmpeg/libmpv/libass.
+6. Installer si prečíta latest release automaticky. Prázdny repo ešte
+   nebude fungovať. Na TV povoľ inštalovanie aplikácií z RZ Installera.
+
+Dôležité: neverejný podpisový kľúč nikdy nezverejni. Neodstraňuj pôvodnú
+RZ Player 1.5, ak chceš testovať upgrade. Ak podpis nesedí, nepokračuj.

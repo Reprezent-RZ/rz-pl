@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="accessibility_selected" tools:ignore="MissingTranslation">Vybrané</string>
+    <string name="accessibility_stats_page_1" tools:ignore="MissingTranslation">Statistika strana 1: Obecné</string>
+    <string name="accessibility_stats_page_2" tools:ignore="MissingTranslation">Statistika strana 2: Časování</string>
+    <string name="accessibility_stats_page_3" tools:ignore="MissingTranslation">Statistika strana 3: Cache</string>
+</resources>

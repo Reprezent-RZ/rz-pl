@@ -1,0 +1,15 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="preset_transfer_import_title">Prednastavené importy</string>
+    <string name="preset_transfer_import_confirm">Uložiť %1$s  ako novú prednastavenú?</string>
+    <string name="preset_transfer_import_action">Dovoz</string>
+    <string name="preset_transfer_rename_action">Premenovať</string>
+    <string name="preset_transfer_duplicate">Prednastavené %1$s  už existuje. Vyberte iný názov pre import túto prednastavenú.</string>
+    <string name="preset_transfer_limit">Môžete uložiť až 24 prednastavení. Pred nastavením vymazať prednastavenú možnosť.</string>
+    <string name="preset_transfer_unavailable">Nie je k dispozícii žiadny poskytovateľ dokumentov. Nainštalujte alebo povoliť poskytovateľovi dokumentov zdieľať prednastavenia.</string>
+    <string name="preset_transfer_import_failed">Nepodarilo sa importovať túto prednastavenú. Vyberte platnú, podporovanú predvolenú nastavenú hodnotu tohto typu, nie väčšiu ako 128 KiB.</string>
+    <string name="preset_transfer_export_failed">Nepodarilo sa exportovať túto prednastavenú položku. Skontrolujte vybrané miesto a skúste to znova.</string>
+    <string name="preset_transfer_exported">Vyvezené prednastavené</string>
+    <string name="preset_transfer_imported">Prednastavené importované</string>
+    <string name="preset_transfer_busy">Dokončiť aktuálny prednastavený prenos ako prvý.</string>
+</resources>

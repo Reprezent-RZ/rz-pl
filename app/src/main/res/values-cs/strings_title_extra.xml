@@ -1,0 +1,22 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="player_title_extra_long_text">Dlouhý text</string>
+    <string name="player_title_extra_default">Výchozí</string>
+    <string name="player_title_extra_wrap">Zabaleno</string>
+    <string name="player_title_extra_ellipsis">Shorten s tiskem</string>
+    <string name="player_title_extra_marquee">Posunout</string>
+    <string name="player_title_extra_max_lines">Maximální přímky</string>
+    <string name="player_title_extra_line_spacing">Rozchod zaoblené čáry</string>
+    <string name="player_title_extra_offset_x">Text vodorovný posun</string>
+    <string name="player_title_extra_offset_y">Vertikální posun textu</string>
+    <string name="player_title_extra_dp">%1$d dp</string>
+    <string name="player_title_extra_metadata">Formát období / epizody</string>
+    <string name="player_title_extra_words">Sezóna 1 Epizoda 3</string>
+    <string name="player_title_extra_padded">S01E03</string>
+    <string name="player_title_extra_compact">1x03</string>
+    <string name="player_title_extra_panel_mode">Nástrojové a hodinkové desky</string>
+    <string name="player_title_extra_separate">Oddělené</string>
+    <string name="player_title_extra_combined">Kombinované</string>
+    <string name="player_title_extra_move_shared">Přesunout sdílený panel</string>
+    <string name="player_title_extra_reset_shared">Obnovit sdílenou pozici</string>
+</resources>

@@ -1,0 +1,4 @@
+<resources>
+<string name="rz_archive_preparing">Připravuji šifrovaný archiv…</string>
+<string name="rz_archive_failed">Archiv je nedostupný, heslo je nesprávné nebo formát není podporován.</string>
+</resources>

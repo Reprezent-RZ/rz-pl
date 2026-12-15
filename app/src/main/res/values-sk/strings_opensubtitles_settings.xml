@@ -1,0 +1,33 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="os_settings_remove_failed">Nepodarilo sa odstrániť uložené údaje. Hľadanie titulkov bolo zakázané.</string>
+    <string name="os_settings_title">OpenSubtitles.com</string>
+    <string name="os_settings_enable">Online prečítavanie titulkov</string>
+    <string name="os_settings_enable_summary">Hľadať a stiahnuť titulky zo OpenSubtitles.com.</string>
+    <string name="os_settings_api_key">Kľúč API</string>
+    <string name="os_settings_key_help">OpenSubtitles.com API Kľúč pre spotrebiteľov</string>
+    <string name="os_settings_key_missing">Nenakonfigurované</string>
+    <string name="os_settings_key_saved">Overené</string>
+    <string name="os_settings_key_unverified">Uložené (neoverené)</string>
+    <string name="os_settings_key_invalid">Zadajte platný API kľúč.</string>
+    <string name="os_settings_checking">Kontrola kľúča API...</string>
+    <string name="os_settings_account">Účet</string>
+    <string name="os_settings_guest">Nie je prihlásený. Hosť sťahovanie limity platia.</string>
+    <string name="os_settings_signed_in">Podpísané ako %1$s</string>
+    <string name="os_settings_sign_out">Odhlásiť sa</string>
+    <string name="os_settings_get_key">Otvoriť stránku spotrebiteľov API</string>
+    <string name="os_settings_username">Užívateľské meno</string>
+    <string name="os_settings_password">Heslo</string>
+    <string name="os_settings_sign_in">Prihlásiť sa</string>
+    <string name="os_settings_signing_in">Prihlasujem sa...</string>
+    <string name="os_settings_credentials_required">Zadajte svoje užívateľské meno a heslo.</string>
+    <string name="os_settings_login_failed">Prihlásenie zlyhalo. Skontrolujte si používateľské meno a heslo.</string>
+    <string name="os_settings_key_rejected">OpenSubtitles zamietla tento kľúč API.</string>
+    <string name="os_settings_unavailable">Nepodarilo sa dosiahnuť OpenSubtitles. Skúste to znova.</string>
+    <string name="os_settings_timeout">OpenSubtitles načasoval.</string>
+    <string name="os_settings_invalid_response">OpenSubtitles  vrátil nečakanú odpoveď. Skúste to neskôr.</string>
+    <string name="os_settings_request_failed">OpenSubtitles  žiadosť zlyhala. Skúste to neskôr.</string>
+    <string name="os_settings_rate_limit">Príliš veľa žiadostí, skús to neskôr.</string>
+    <string name="os_settings_save_failed">Nepodarilo sa uložiť nastavenia OpenSubtitles.</string>
+    <string name="os_settings_browser_unavailable">Prehliadač nie je k dispozícii.</string>
+</resources>

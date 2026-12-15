@@ -1,0 +1,26 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="player_bar_colors">Farba stopy</string>
+    <string name="player_bar_chapters">Značky kapitoly</string>
+    <string name="player_bar_button_focus">Zameranie tlačidla</string>
+    <string name="player_bar_played_color">Hlasová farba</string>
+    <string name="player_bar_buffered_color">Pufrovaná farba</string>
+    <string name="player_bar_unplayed_color">Nehraná farba</string>
+    <string name="player_bar_marker_color">Označiť farbu</string>
+    <string name="player_bar_theme_default">Štandardná téma</string>
+    <string name="player_bar_marker_shape">Tvar značky</string>
+    <string name="player_bar_marker_ticks">Kliešte</string>
+    <string name="player_bar_marker_dots">Bodky</string>
+    <string name="player_bar_marker_size">Veľkosť značky</string>
+    <string name="player_bar_current_chapter">Súčasný dôraz na kapitolu</string>
+    <string name="player_bar_focus_outline">Hrúbka obrysu</string>
+    <string name="player_bar_focus_opacity">Zvýraznenie opacity</string>
+    <string name="player_bar_focus_enlargement">Rozširovanie zamerania</string>
+    <string name="player_bar_play_icon_size">Veľkosť ikony Primary Play</string>
+    <string name="player_bar_other_icon_size">Iná veľkosť ikon</string>
+    <string name="player_bar_time_mode">Časový režim</string>
+    <string name="player_bar_player_default">Predvolený hráč</string>
+    <string name="player_bar_elapsed_total">Ulepené / Spolu</string>
+    <string name="player_bar_elapsed_remaining">Ulepené / zostávajúce</string>
+    <string name="player_bar_remaining_only">Iba zostávajúce</string>
+</resources>

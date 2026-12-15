@@ -1,0 +1,13 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="video_edge_cleanup_title">Čistenie artefaktov zdola</string>
+    <string name="video_edge_cleanup_summary">Spodné riadky obrázkov plodín na skrytie artefaktov, neopravuje dekodér. Automatické udrží prácu Fire TV. Na všetkých videách na tomto zariadení. Existujúce vlastné plodiny zostávajú nezmenené.</string>
+    <string-array name="video_edge_cleanup_entries">
+        <item>Automatické</item>
+        <item>Vypnúť</item>
+        <item>Zapnuté - čalúnenie 8 pixelov</item>
+        <item>Zapnúť - trim 16 pixelov</item>
+        <item>Zapnutie - obloženie 24 pixelov</item>
+        <item>Zapnutie - trim 32 pixelov</item>
+    </string-array>
+</resources>

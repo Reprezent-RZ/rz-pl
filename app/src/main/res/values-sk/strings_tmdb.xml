@@ -1,0 +1,18 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="tmdb_category">Vyhľadávanie názvu</string>
+    <string name="tmdb_lookup_title">Vyhľadávanie titulov pomocou TMDB</string>
+    <string name="tmdb_lookup_summary">Použite tituly TMDB pre zodpovedajúce relácie a epizódy, alebo filmy so známym rokom. Odosiela vyčistené tituly a sezónu/episode čísla TMDB. Udržuje miestne tituly, keď nie je nájdený žiadny jasný zápas. Epizóda objednávanie sa môže líšiť medzi vydaniami a TMDB.</string>
+    <string name="tmdb_token_title">Kľúč TMDB API</string>
+    <string name="tmdb_token_missing">Nie je nastavená</string>
+    <string name="tmdb_token_saved">Kláves uložený. Uložiť znova pre overenie pomocou TMDB.</string>
+    <string name="tmdb_key_checking">Kontrola pomocou TMDB \u2026</string>
+    <string name="tmdb_key_verified">Posledná kontrola: overená TMDB</string>
+    <string name="tmdb_key_rejected">Zamietnuté TMDB. Skontrolujte alebo nahradiť kľúč API.</string>
+    <string name="tmdb_key_unavailable">Nepodarilo sa overiť pomocou TMDB. Kľúč je uložený; skontrolujte svoje pripojenie a uložiť znovu pre skúste.</string>
+    <string name="tmdb_token_removed">Odstránená dôveryhodnosť</string>
+    <string name="tmdb_token_help">Zadajte 32-miestny API kľúč z imoviedb.org/settings/api. Nezadajte API prístupový token alebo heslo k účtu. Ukladanie kontroluje kľúč pomocou TMDB. Ukladá sa len na tomto zariadení a je vylúčený zo zálohovania a podpory exportu. Vymazať toto pole a uložiť ho odstrániť.</string>
+    <string name="tmdb_token_invalid">Zadajte 32-miestny TMDB API kľúč pomocou písmen A až F a čísel 0 až 9, nie čítaný prístup token alebo heslo účtu. Vymazať pole odstrániť uložené credential.</string>
+    <string name="tmdb_token_save_failed">Nepodarilo sa zachrániť dôveryhodnosť. Prosím, skúste to znova.</string>
+    <string name="tmdb_attribution">Tento produkt používa TMDB API, ale nie je schválený alebo certifikovaný TMDB.</string>
+</resources>

@@ -1,0 +1,4 @@
+<resources>
+<string name="rz_archive_preparing">Preparing encrypted archive…</string>
+<string name="rz_archive_failed">Archive unavailable, wrong password, or unsupported RAR format.</string>
+</resources>

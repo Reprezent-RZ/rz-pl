@@ -1,0 +1,5 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="shell_remember_tab_label">Zapamätať si poslednú kartu</string>
+    <string name="shell_remember_tab_hint">Otvoriť poslednú kartu pri štarte</string>
+</resources>

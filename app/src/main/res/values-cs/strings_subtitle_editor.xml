@@ -1,0 +1,27 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="sub_editor_title">Přizpůsobení titulků</string>
+    <string name="sub_editor_text">Text</string>
+    <string name="sub_editor_edges">Zázemí hran</string>
+    <string name="sub_editor_advanced">Pokročilé</string>
+    <string name="sub_editor_layout">Rozvržení</string>
+    <string name="sub_editor_enabled">Povoleno</string>
+    <string name="sub_editor_preview">Náhled stylu živé titulky</string>
+    <string name="sub_editor_sample">Známý hlas v dálce. \n Nový příběh začíná.</string>
+    <string name="sub_editor_size">Velikost písma</string>
+    <string name="sub_editor_hinting">Ukazování písma</string>
+    <string name="sub_editor_hinting_light">Světlo</string>
+    <string name="sub_editor_hinting_normal">Normální</string>
+    <string name="sub_editor_hinting_native">Původní</string>
+    <string name="sub_editor_line_spacing">Rozhraní tratí</string>
+    <string name="sub_editor_side_margin">Boční marže</string>
+    <string name="sub_editor_alignment">Horizontální zarovnání</string>
+    <string name="sub_editor_outline_opacity">Naměřená opacita</string>
+    <string name="sub_editor_shadow_opacity">Opacita stínů</string>
+    <string name="sub_editor_default">Výchozí</string>
+    <string name="sub_editor_pixels">%1$d px</string>
+    <string name="sub_editor_reset">Obnovit styl</string>
+    <string name="sub_editor_reset_confirm">Reset subtitle styling? Saved presets, subtitle size and position will be kept.</string>
+    <string name="sub_editor_ass_note">Aplikujte na pokročilé titulky Restyles dialog při zachování umístěných značek a OPERATED texty intakt. Restyle všechny styly ASS nahrazuje každý styl definice, která může také ovlivnit znakya lyrice. síla na všech titulcích odstraní všechny značky a pozition. image subtitles ASS VobSubtitles ) pouze podporu size, pozition, a grayscale.</string>
+    <string name="sub_editor_fonts_note">Vlastní písma jsou načteny z importovaných písem a mohou se mírně lišit od preview. Navádění písma se vztahuje pouze na živé přehrávání, ne na preview ) a může mírně posunout pozici ASS.</string>
+</resources>

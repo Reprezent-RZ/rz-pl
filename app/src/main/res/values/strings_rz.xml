@@ -1,0 +1,4 @@
+<resources>
+    <string name="rz_ui_language">App language</string>
+    <string name="rz_system_language">System language</string>
+</resources>

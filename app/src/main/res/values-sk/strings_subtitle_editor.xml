@@ -1,0 +1,27 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="sub_editor_title">Preklad a titulky</string>
+    <string name="sub_editor_text">Text</string>
+    <string name="sub_editor_edges">Pozadie okrajov</string>
+    <string name="sub_editor_advanced">Pokročilé</string>
+    <string name="sub_editor_layout">Rozloženie</string>
+    <string name="sub_editor_enabled">Povolené</string>
+    <string name="sub_editor_preview">Náhľad živého štýlu titulkov</string>
+    <string name="sub_editor_sample">Známy hlas v diaľke. \n  Nový príbeh začína.</string>
+    <string name="sub_editor_size">Veľkosť písma</string>
+    <string name="sub_editor_hinting">Nápoveda písma</string>
+    <string name="sub_editor_hinting_light">Svetlo</string>
+    <string name="sub_editor_hinting_normal">Normálna</string>
+    <string name="sub_editor_hinting_native">Natívny</string>
+    <string name="sub_editor_line_spacing">Rozstup trate</string>
+    <string name="sub_editor_side_margin">Bočné okraje</string>
+    <string name="sub_editor_alignment">Horizontálne nastavenie</string>
+    <string name="sub_editor_outline_opacity">Obrysová opacita</string>
+    <string name="sub_editor_shadow_opacity">Nepriehľadnosť tieňa</string>
+    <string name="sub_editor_default">Predvolený hráč</string>
+    <string name="sub_editor_pixels">%1$d px</string>
+    <string name="sub_editor_reset">Resetovať štýl</string>
+    <string name="sub_editor_reset_confirm">Resetovať titulky styling? Uložené prednastavenia, veľkosť titulkov a pozícia budú zachované.</string>
+    <string name="sub_editor_ass_note">Aplikujte na pokročilé (ASS) titulky preštýli dialóg pri zachovaní umiestnených značiek a OP/ED texty neporušené. Reštylovať všetky štýly ASS nahrádza všetky štýlové definície, ktoré môžu tiež ovplyvniť znaky a texty. Silou na všetky titulky odstráni všetky ASS značky a umiestnenie. Image titulky (PGS/VobSub) iba podporu veľkosti, polohy a šedej škály.</string>
+    <string name="sub_editor_fonts_note">Vlastné písma sú načítané z importovaných písiem a môžu vyzerať trochu inak ako náhľad. Nápoveda písma sa vzťahuje len na živé prehrávanie (nie na náhľad) a môže mierne zmeniť umiestnenie ASS.</string>
+</resources>

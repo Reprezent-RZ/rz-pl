@@ -1,0 +1,43 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<resources>
+    <string-array name="ui_scale_entries">
+        <item>70%</item>
+        <item>80%</item>
+        <item>90%</item>
+        <item>100% (štandardná hodnota)</item>
+        <item>110%</item>
+        <item>125%</item>
+    </string-array>
+    <string-array name="aspect_ratio_names">
+        <item>Originál</item>
+        <item>PanscanCity name (optional, probably does not need a translation)</item>
+        <item>16:9</item>
+        <item>16:10</item>
+        <item>4:3</item>
+        <item>2, 35: 1</item>
+    </string-array>
+    <string-array name="background_play_entries">
+        <item>Nikdy</item>
+        <item>Iba zvukové súbory</item>
+        <item>Vždy (Video súbory príliš)</item>
+    </string-array>
+    <string-array name="player_controls_timeout_entries">
+        <item>3 sekundy</item>
+        <item>5 sekúnd</item>
+        <item>8 sekúnd</item>
+        <item>10 sekúnd</item>
+        <item>Nikdy</item>
+    </string-array>
+    <string-array name="deband_entries">
+        <item>Zakázané</item>
+        <item>CPU</item>
+        <item>GPU</item>
+    </string-array>
+    <string-array name="stats_entries">
+        <item>Žiadne.</item>
+        <item>Počítadlo FPS</item>
+        <item>štatistiky.lua: Všeobecné</item>
+        <item>stats.lua: Načasovanie</item>
+        <item>štatistiky.lua: Cache</item>
+    </string-array>
+</resources>

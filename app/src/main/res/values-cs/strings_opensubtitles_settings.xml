@@ -1,0 +1,33 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="os_settings_remove_failed">Nelze odstranit uložené kredity. Vyhledávání titulků bylo zakázáno.</string>
+    <string name="os_settings_title">OpenSubtitles.</string>
+    <string name="os_settings_enable">Online hledání titulků</string>
+    <string name="os_settings_enable_summary">Vyhledávání a stahování titulků z OpenSubtitles.</string>
+    <string name="os_settings_api_key">API klíč</string>
+    <string name="os_settings_key_help">OpenSubtitles.com API Spotřebitelé klíč</string>
+    <string name="os_settings_key_missing">Nenakonfigurováno</string>
+    <string name="os_settings_key_saved">Ověřeno</string>
+    <string name="os_settings_key_unverified">Uložené neověřené )</string>
+    <string name="os_settings_key_invalid">Zadejte platný API klíč.</string>
+    <string name="os_settings_checking">Kontrola klávesy API</string>
+    <string name="os_settings_account">Účet</string>
+    <string name="os_settings_guest">Nepodepsáno. Meze pro stahování hostů platí.</string>
+    <string name="os_settings_signed_in">Podepsáno jako %1$s</string>
+    <string name="os_settings_sign_out">Odhlásit se</string>
+    <string name="os_settings_get_key">Otevřít stránku API Spotřebitelé</string>
+    <string name="os_settings_username">Uživatelské jméno</string>
+    <string name="os_settings_password">Heslo</string>
+    <string name="os_settings_sign_in">Přihlaste se.</string>
+    <string name="os_settings_signing_in">Podpis inhalačního orgánu</string>
+    <string name="os_settings_credentials_required">Zadejte své uživatelské jméno a heslo.</string>
+    <string name="os_settings_login_failed">Sign- in selhalo. Zkontrolujte uživatelské jméno a heslo.</string>
+    <string name="os_settings_key_rejected">OpenSubtitles odmítl tento API klíč.</string>
+    <string name="os_settings_unavailable">Nelze dosáhnout OpenSubtitles. Zkuste to znovu.</string>
+    <string name="os_settings_timeout">OpenSubtitles načasováno. Zkuste to znovu.</string>
+    <string name="os_settings_invalid_response">OpenSubtitles vrátil neočekávanou odpověď. Zkuste to později.</string>
+    <string name="os_settings_request_failed">OpenSubtitles žádost selhala. Zkuste to později.</string>
+    <string name="os_settings_rate_limit">Příliš mnoho požadavků. Zkuste to později.</string>
+    <string name="os_settings_save_failed">Nelze uložit nastavení OpenSubtitles.</string>
+    <string name="os_settings_browser_unavailable">Žádný prohlížeč není dostupný.</string>
+</resources>

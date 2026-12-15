@@ -1,0 +1,11 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <plurals name="shader_refresh_imported_count" tools:ignore="MissingTranslation">
+        <item quantity="one">Importovaný %1$d seader.</item>
+        <item quantity="other">Importované odtieňovače %1$d.</item>
+    </plurals>
+    <plurals name="shader_refresh_unreadable_count" tools:ignore="MissingTranslation">
+        <item quantity="one">Nepodarilo sa prečítať súbor alebo priečinok %1$d.</item>
+        <item quantity="other">Nepodarilo sa prečítať súbory alebo priečinky %1$d.</item>
+    </plurals>
+</resources>
