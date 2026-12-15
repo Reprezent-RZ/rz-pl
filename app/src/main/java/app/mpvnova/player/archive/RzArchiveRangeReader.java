@@ -13,7 +13,7 @@ import javax.crypto.spec.SecretKeySpec;
  * Does not perform authentication or archive parsing; those belong to the descriptor producer.
  */
 public final class RzArchiveRangeReader implements AutoCloseable {
-    public interface Source { byte[] read(long offset, int length) throws IOException; }
+    public interface Source { byte[] read(long offset, int length) throws IOException; default void close() {} }
     public static final class Part {
         final Source source;
         final long offset, length;
@@ -29,6 +29,7 @@ public final class RzArchiveRangeReader implements AutoCloseable {
     private final long size, cipherSize;
     private final String mode;
     private boolean closed;
+    private int activePart=-1;
     private long previousEnd=-1;
     private final byte[] previousCipher=new byte[16];
     public RzArchiveRangeReader(List<Part> parts, long size, byte[] key, byte[] iv) {
@@ -58,6 +59,7 @@ public final class RzArchiveRangeReader implements AutoCloseable {
         byte[] result=new byte[count];int done=0;
         while(done<count){
             int i=partAt(pos); Part part=parts.get(i);
+            if(activePart!=i){if(activePart>=0)parts.get(activePart).source.close();activePart=i;}
             int n=(int)Math.min(count-done,starts[i+1]-pos);
             byte[] data=part.source.read(part.offset+pos-starts[i],n);
             if(data.length!=n) throw new EOFException("truncated volume range");
@@ -105,5 +107,5 @@ public final class RzArchiveRangeReader implements AutoCloseable {
             Arrays.fill(plain,(byte)0);return result;
         } catch(java.security.GeneralSecurityException e){throw new IOException("archive decryption failed",e);}
     }
-    @Override public synchronized void close(){closed=true;Arrays.fill(key,(byte)0);Arrays.fill(initialIv,(byte)0);Arrays.fill(previousCipher,(byte)0);previousEnd=-1;}
+    @Override public synchronized void close(){closed=true;for(Part part:parts)part.source.close();activePart=-1;Arrays.fill(key,(byte)0);Arrays.fill(initialIv,(byte)0);Arrays.fill(previousCipher,(byte)0);previousEnd=-1;}
 }
