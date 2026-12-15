@@ -82,8 +82,8 @@ internal object ShellSettingsCatalog {
         ),
         SettingsCategoryDescriptor(
             SettingsCategory.APP_UPDATES,
-            R.string.pref_check_updates_title,
-            R.string.pref_check_updates_summary,
+            R.string.rz_update_title,
+            R.string.rz_update_summary,
             R.drawable.round_update_24,
         ),
         SettingsCategoryDescriptor(
@@ -107,7 +107,7 @@ internal object ShellSettingsCatalog {
     )
 
     val entries = allEntries.filterNot {
-        it.category in setOf(SettingsCategory.DEVELOPER, SettingsCategory.APP_UPDATES,
+        it.category in setOf(SettingsCategory.DEVELOPER,
             SettingsCategory.RELEASE_NOTES_HISTORY, SettingsCategory.SUPPORT_MPVNOVA)
     }
 
