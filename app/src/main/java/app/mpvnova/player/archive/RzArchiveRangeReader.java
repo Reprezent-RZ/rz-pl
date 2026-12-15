@@ -29,6 +29,7 @@ public final class RzArchiveRangeReader implements AutoCloseable {
     private final long size, cipherSize;
     private final String mode;
     private boolean closed;
+    private Cipher ctrCipher;
     private int activePart=-1;
     private final java.util.LinkedHashMap<Long,byte[]> cache=new java.util.LinkedHashMap<>(16,0.75f,true);
     private final long cacheLimit=Math.max(4L<<20,Math.min(32L<<20,Runtime.getRuntime().maxMemory()/32));
@@ -94,9 +95,8 @@ public final class RzArchiveRangeReader implements AutoCloseable {
                 for(int j=0;j<4;j++)counters[i+j]=(byte)(n>>>(8*j));
             }
             try{
-                Cipher aes=Cipher.getInstance("AES/ECB/NoPadding");
-                aes.init(Cipher.ENCRYPT_MODE,new SecretKeySpec(key,"AES"));
-                byte[] stream=aes.doFinal(counters);
+                if(ctrCipher==null){ctrCipher=Cipher.getInstance("AES/ECB/NoPadding");ctrCipher.init(Cipher.ENCRYPT_MODE,new SecretKeySpec(key,"AES"));}
+                byte[] stream=ctrCipher.doFinal(counters);
                 for(int i=0;i<count;i++)data[i]^=stream[skip+i];
                 Arrays.fill(stream,(byte)0);return remember(pos,data);
             }catch(java.security.GeneralSecurityException e){throw new IOException("archive decryption failed",e);}
@@ -119,5 +119,5 @@ public final class RzArchiveRangeReader implements AutoCloseable {
             Arrays.fill(plain,(byte)0);return remember(pos,result);
         } catch(java.security.GeneralSecurityException e){throw new IOException("archive decryption failed",e);}
     }
-    @Override public synchronized void close(){closed=true;for(byte[] b:cache.values())Arrays.fill(b,(byte)0);cache.clear();cacheBytes=0;for(Part part:parts)part.source.close();activePart=-1;Arrays.fill(key,(byte)0);Arrays.fill(initialIv,(byte)0);Arrays.fill(previousCipher,(byte)0);previousEnd=-1;}
+    @Override public synchronized void close(){closed=true;ctrCipher=null;for(byte[] b:cache.values())Arrays.fill(b,(byte)0);cache.clear();cacheBytes=0;for(Part part:parts)part.source.close();activePart=-1;Arrays.fill(key,(byte)0);Arrays.fill(initialIv,(byte)0);Arrays.fill(previousCipher,(byte)0);previousEnd=-1;}
 }
