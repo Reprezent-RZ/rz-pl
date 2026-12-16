@@ -8,6 +8,15 @@ import java.util.Locale
 import java.lang.IllegalArgumentException
 
 internal fun MPVActivity.resumeSourceFromIntent(intent: Intent?, filepath: String?): String? {
+    val archiveId = intent?.getStringExtra("rz_archive_resume_id")
+    val uri = intent?.data
+    if (archiveId != null &&
+        archiveId.matches(Regex("[a-f0-9]{64}")) &&
+        uri?.scheme == "http" &&
+        uri?.host == "127.0.0.1"
+    ) {
+        return "rzarchive://resume/$archiveId"
+    }
     return intent?.data?.toString() ?: filepath
 }
 

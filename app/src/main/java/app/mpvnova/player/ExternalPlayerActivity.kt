@@ -176,6 +176,15 @@ class ExternalPlayerActivity : Activity() {
                         finish()
                     } else {
                         rzSession = session
+                        val resumeHash = java.security.MessageDigest
+                            .getInstance("SHA-256")
+                            .digest(url.toByteArray(Charsets.UTF_8))
+                            .joinToString("") {
+                                "%02x".format(it.toInt() and 255)
+                            }
+                        playerIntent.putExtra(
+                            "rz_archive_resume_id", resumeHash
+                        )
                         playerIntent.setDataAndType(Uri.parse(session.url), playerIntent.type)
                         launchPlayerNow(playerIntent)
                     }

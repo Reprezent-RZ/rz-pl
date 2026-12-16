@@ -53,7 +53,12 @@ internal class PlaybackSessionState(
     val periodicSaveRunnable: Runnable = object : Runnable {
         override fun run() {
             onPeriodicSaveTick()
-            periodicSaveHandler.postDelayed(this, PERIODIC_SAVE_INTERVAL_MS)
+            periodicSaveHandler.postDelayed(
+                this,
+                if (currentResumeSource?.startsWith("rzarchive://") == true)
+                    10_000L
+                else PERIODIC_SAVE_INTERVAL_MS
+            )
         }
     }
 
@@ -121,7 +126,12 @@ internal class PlaybackSessionState(
     var preferExternalForwardedSubtitles = false
 
     fun startPeriodicSave() {
-        periodicSaveHandler.postDelayed(periodicSaveRunnable, PERIODIC_SAVE_INTERVAL_MS)
+        periodicSaveHandler.postDelayed(
+            periodicSaveRunnable,
+            if (currentResumeSource?.startsWith("rzarchive://") == true)
+                10_000L
+            else PERIODIC_SAVE_INTERVAL_MS
+        )
     }
 
     fun resetResultState() {

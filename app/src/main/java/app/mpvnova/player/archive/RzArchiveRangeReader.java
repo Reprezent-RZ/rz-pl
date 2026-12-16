@@ -81,6 +81,7 @@ public final class RzArchiveRangeReader implements AutoCloseable {
     }
     public synchronized byte[] read(long pos,int count) throws IOException {
         if(closed) throw new IOException("reader closed");
+        RzArchiveProxy.checkRequest();
         if(pos<0 || count<0 || count>MAX_READ || pos>size-count) throw new IOException("invalid plaintext range");
         if(count==0)return new byte[0];
         byte[] cached=cache.get(pos);if(cached!=null&&cached.length==count){hits++;return cached.clone();}misses++;
