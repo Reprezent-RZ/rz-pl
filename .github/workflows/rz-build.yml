@@ -49,10 +49,10 @@ jobs:
           mkdir -p release
           for abi in armeabi-v7a arm64-v8a x86 x86_64 universal; do
             src="app/build/outputs/apk/default/debug/app-default-$abi-debug.apk"
-            out="release/RZ-Player-2.3-$abi.apk"
+            out="release/RZ-Player-2.4-$abi.apk"
             cp "$src" "$out"
             "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --print-certs "$out" | grep -q '54b9c06e96abbd42d54c67cc7cc2c98d2395c75b4eeb55cf33d3d736b8d8edb2'
-            "$ANDROID_HOME/build-tools/37.0.0/aapt" dump badging "$out" | grep -q "versionCode='9500' versionName='2.3-rz'"
+            "$ANDROID_HOME/build-tools/37.0.0/aapt" dump badging "$out" | grep -q "versionCode='9600' versionName='2.4-rz'"
             "$ANDROID_HOME/build-tools/37.0.0/aapt" dump badging "$out" | grep -q "package: name='sk.rz.player.debug'"
           done
           cp installer/build/RZ-Installer.apk release/
@@ -60,7 +60,7 @@ jobs:
       - name: Upload for manual device testing, not public release yet
         uses: actions/upload-artifact@v7
         with:
-          name: rz-player-2.3-test-apks
+          name: rz-player-2.4-test-apks
           path: release/
           if-no-files-found: error
       - name: Erase signing key
@@ -83,18 +83,18 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          gh run download "$GITHUB_RUN_ID" -n rz-player-2.3-test-apks -D release
+          gh run download "$GITHUB_RUN_ID" -n rz-player-2.4-test-apks -D release
           cd release
           sha256sum -c SHA256SUMS.txt
           gh release download v2.0 -p RZ-Player-2.0-native-sources.tar.gz -p SOURCE-SHA256SUMS.txt
           grep 'RZ-Player-2.0-native-sources.tar.gz$' SOURCE-SHA256SUMS.txt | sha256sum -c -
-          mv RZ-Player-2.0-native-sources.tar.gz RZ-Player-2.3-native-sources.tar.gz
-          git -C "$GITHUB_WORKSPACE" archive --format=tar HEAD | gzip -n > RZ-Player-2.3-app-source.tar.gz
-          sha256sum RZ-Player-2.3-*-source*.tar.gz > SOURCE-SHA256SUMS.txt
-          if gh release view v2.3 --json isDraft --jq .isDraft > "$RUNNER_TEMP/rz-draft"; then
+          mv RZ-Player-2.0-native-sources.tar.gz RZ-Player-2.4-native-sources.tar.gz
+          git -C "$GITHUB_WORKSPACE" archive --format=tar HEAD | gzip -n > RZ-Player-2.4-app-source.tar.gz
+          sha256sum RZ-Player-2.4-*-source*.tar.gz > SOURCE-SHA256SUMS.txt
+          if gh release view v2.4 --json isDraft --jq .isDraft > "$RUNNER_TEMP/rz-draft"; then
             test "$(cat "$RUNNER_TEMP/rz-draft")" = true
-            gh release edit v2.3 --target "$GITHUB_SHA"
-            gh release upload v2.3 *.apk *.tar.gz SHA256SUMS.txt SOURCE-SHA256SUMS.txt --clobber
+            gh release edit v2.4 --target "$GITHUB_SHA"
+            gh release upload v2.4 *.apk *.tar.gz SHA256SUMS.txt SOURCE-SHA256SUMS.txt --clobber
           else
-            gh release create v2.3 *.apk *.tar.gz SHA256SUMS.txt SOURCE-SHA256SUMS.txt --draft --target "$GITHUB_SHA" --title "RZ Player 2.3" --notes "RZ Player 2.3 - Archive Engine 2.0, continuous streaming, faster seeking, adaptive memory cache, connection cancellation, network recovery and improved playback resume"
+            gh release create v2.4 *.apk *.tar.gz SHA256SUMS.txt SOURCE-SHA256SUMS.txt --draft --target "$GITHUB_SHA" --title "RZ Player 2.4" --notes "RZ Player 2.4 - Redesigned two-page playback controls, quick aspect ratio switching, stop, rewind and fast forward"
           fi

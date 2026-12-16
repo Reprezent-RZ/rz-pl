@@ -376,6 +376,7 @@ internal fun MPVActivity.applyPlayerControlOrderAndVisibility(
             },
         )
     }
+    applyRzControlPage()
     val controls = dpadButtons()
     if (btnSelected >= controls.size) {
         btnSelected = controls.lastIndex

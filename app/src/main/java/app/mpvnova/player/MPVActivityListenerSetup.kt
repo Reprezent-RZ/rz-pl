@@ -15,6 +15,29 @@ internal fun MPVActivity.bindClickListeners() = with(binding) {
     cycleAudioBtn.setOnClickListener { pickAudio() }
     cycleSubsBtn.setOnClickListener { pickSub() }
     playBtn.setOnClickListener { togglePauseFromUser() }
+    rzMoreBtn.setOnClickListener { toggleRzControlPage() }
+    rzStopBtn.setOnClickListener {
+        this@bindClickListeners.finish()
+    }
+    rzRewindBtn.setOnClickListener {
+        seekPlaybackFromDpad(-seekStepMs)
+    }
+    rzForwardBtn.setOnClickListener {
+        seekPlaybackFromDpad(seekStepMs)
+    }
+
+    rzAspectBtn.setOnClickListener {
+        val mode = cycleRzAspectRatio()
+        val ratios = resources.getStringArray(R.array.aspect_ratios)
+        val names = resources.getStringArray(R.array.aspect_ratio_names)
+        val label = names.getOrNull(ratios.indexOf(mode)) ?: mode
+        android.widget.Toast.makeText(
+            this@bindClickListeners,
+            label,
+            android.widget.Toast.LENGTH_SHORT
+        ).show()
+    }
+
     cycleDecoderBtn.setOnClickListener { pickDecoder() }
     videoFiltersBtn.setOnClickListener { pickVideoFilterPreset() }
     verticalScaleBtn.setOnClickListener { showVerticalScaleDialog() }

@@ -174,6 +174,11 @@ internal fun MPVActivity.hideControls() {
     // use GONE here instead of INVISIBLE (which makes more sense) because of Android bug with surface views
     // see http://stackoverflow.com/a/12655713/2606891
     binding.controls.setVisibilityIfChanged(View.GONE)
+    if (binding.rzMoreBtn.tag == true) {
+        binding.rzMoreBtn.tag = false
+        applyPlayerControlOrderAndVisibility()
+    }
+
     syncTimelineOverlayVisible()
     binding.topControls.setVisibilityIfChanged(View.GONE)
     updatePlayerTitleOverlay()

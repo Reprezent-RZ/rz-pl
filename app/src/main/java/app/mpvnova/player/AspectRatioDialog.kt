@@ -106,3 +106,15 @@ private fun aspectRatioDialogLayout(): PlayerDialogLayout {
         maxHeightDp = 560f,
     )
 }
+
+
+internal fun MPVActivity.cycleRzAspectRatio(): String {
+    val modes = listOf("-1", "panscan", "16:9", "4:3")
+    val current = modes.indexOf(currentAspectRatioChoice())
+    val next = modes[(current + 1) % modes.size]
+
+    applyAspectRatioChoice(next)
+    saveSeriesAspectRatio(next)
+
+    return next
+}

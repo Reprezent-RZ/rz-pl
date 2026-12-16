@@ -221,6 +221,15 @@
                     android:orientation="horizontal">
 
                     <app.mpvnova.player.ShadowImageButton
+                        android:id="@+id/rzMoreBtn"
+                        style="@style/MpvPlayer.ButtonBarIconButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:contentDescription="@string/rz_more_controls"
+                        app:srcCompat="@drawable/ic_rz_more"
+                        app:tint="@color/tv_text" />
+
+                    <app.mpvnova.player.ShadowImageButton
                         android:id="@+id/playBtn"
                         style="@style/MpvPlayer.ButtonBarIconButton"
                         android:layout_width="wrap_content"
@@ -322,6 +331,42 @@
                         android:layout_height="wrap_content"
                         android:contentDescription="@string/toggle_stats"
                         app:srcCompat="@drawable/round_code_24"
+                        app:tint="@color/tv_text" />
+
+                    <app.mpvnova.player.ShadowImageButton
+                        android:id="@+id/rzStopBtn"
+                        style="@style/MpvPlayer.ButtonBarIconButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:contentDescription="@string/rz_stop"
+                        app:srcCompat="@drawable/ic_rz_stop"
+                        app:tint="@color/tv_text" />
+
+                    <app.mpvnova.player.ShadowImageButton
+                        android:id="@+id/rzRewindBtn"
+                        style="@style/MpvPlayer.ButtonBarIconButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:contentDescription="@string/rz_rewind"
+                        app:srcCompat="@drawable/ic_rz_rewind"
+                        app:tint="@color/tv_text" />
+
+                    <app.mpvnova.player.ShadowImageButton
+                        android:id="@+id/rzForwardBtn"
+                        style="@style/MpvPlayer.ButtonBarIconButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:contentDescription="@string/rz_forward"
+                        app:srcCompat="@drawable/ic_rz_forward"
+                        app:tint="@color/tv_text" />
+
+                    <app.mpvnova.player.ShadowImageButton
+                        android:id="@+id/rzAspectBtn"
+                        style="@style/MpvPlayer.ButtonBarIconButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:contentDescription="@string/aspect_ratio"
+                        app:srcCompat="@drawable/ic_rz_aspect"
                         app:tint="@color/tv_text" />
 
                     <app.mpvnova.player.ShadowImageButton
