@@ -91,6 +91,27 @@ private fun aspectRatioEntryValue(entry: String): Double? {
 }
 
 private fun MPVActivity.applyAspectRatioChoice(ratio: String) {
+    val surface = findViewById<android.view.SurfaceView>(R.id.player)
+    val direct = mpvGetPropertyString("current-vo") == "mediacodec_embed"
+    if (surface != null) {
+        val parent = surface.parent as? android.view.View
+        val w = parent?.width ?: 0
+        val h = parent?.height ?: 0
+        val source = mpvGetPropertyDouble("video-params/aspect") ?: 0.0
+        if (direct && w > 0 && h > 0 && source > 0.0) {
+            val screen = w.toDouble() / h
+            val target = aspectRatioEntryValue(ratio) ?: source
+            val fit = target / screen
+            val zoom = ratio == "panscan"
+            surface.scaleX = (if (zoom) maxOf(1.0, fit) else minOf(1.0, fit)).toFloat()
+            surface.scaleY = (if (zoom) maxOf(1.0, 1.0 / fit) else minOf(1.0, 1.0 / fit)).toFloat()
+            android.util.Log.i("RzAspect", "direct ratio=$ratio source=$source scale=" + surface.scaleX + "," + surface.scaleY)
+        } else {
+            surface.scaleX = 1f
+            surface.scaleY = 1f
+        }
+    }
+
     if (getDefaultSharedPreferences(applicationContext).getBoolean(PREF_SERIES_ASPECT_RATIO, false)) {
         applyFileAspectRatio(ratio)
         return
