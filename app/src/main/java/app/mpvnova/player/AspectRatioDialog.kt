@@ -13,8 +13,8 @@ import kotlin.math.abs
 private const val ASPECT_RATIO_MATCH_TOLERANCE = 0.01
 
 internal fun MPVActivity.openAspectMenu(restoreState: StateRestoreCallback): Boolean {
-    val ratios = resources.getStringArray(R.array.aspect_ratios)
-    val names = resources.getStringArray(R.array.aspect_ratio_names)
+    val ratios = resources.getStringArray(R.array.aspect_ratios) + "fill"
+    val names = resources.getStringArray(R.array.aspect_ratio_names) + "Fill / Vyplniť"
     val currentRatio = currentAspectRatioChoice()
     val binding = DialogVideoProcessingBinding.inflate(layoutInflater)
     lateinit var dialog: AlertDialog
@@ -68,7 +68,13 @@ internal fun MPVActivity.openAspectMenu(restoreState: StateRestoreCallback): Boo
     return false
 }
 
+private val rzDirectChoices = java.util.WeakHashMap<MPVActivity, String>()
+
 private fun MPVActivity.currentAspectRatioChoice(): String {
+    if (mpvGetPropertyString("current-vo") == "mediacodec_embed")
+        return rzDirectChoices[this] ?: "-1"
+    if (mpvGetPropertyString("keepaspect") == "no") return "fill"
+
     val panscan = mpvGetPropertyDouble("panscan") ?: 0.0
     if (panscan > 0.0)
         return "panscan"
@@ -93,23 +99,36 @@ private fun aspectRatioEntryValue(entry: String): Double? {
 private fun MPVActivity.applyAspectRatioChoice(ratio: String) {
     val surface = findViewById<android.view.SurfaceView>(R.id.player)
     val direct = mpvGetPropertyString("current-vo") == "mediacodec_embed"
-    if (surface != null) {
-        val parent = surface.parent as? android.view.View
-        val w = parent?.width ?: 0
-        val h = parent?.height ?: 0
-        val source = mpvGetPropertyDouble("video-params/aspect") ?: 0.0
-        if (direct && w > 0 && h > 0 && source > 0.0) {
+    if (surface != null && direct) {
+        rzDirectChoices[this] = ratio
+        mpvSetPropertyString("video-aspect-override", "no")
+        mpvSetPropertyString("panscan", "0")
+        val w = surface.width
+        val h = surface.height
+        val source = mpvGetPropertyDouble("video-dec-params/aspect")
+            ?: mpvGetPropertyDouble("video-params/aspect") ?: 0.0
+        if (w > 0 && h > 0 && source.isFinite() && source > 0.0) {
             val screen = w.toDouble() / h
-            val target = aspectRatioEntryValue(ratio) ?: source
+            val target = aspectRatioEntryValue(ratio)?.takeIf { it.isFinite() && it > 0.0 } ?: source
             val fit = target / screen
             val zoom = ratio == "panscan"
-            surface.scaleX = (if (zoom) maxOf(1.0, fit) else minOf(1.0, fit)).toFloat()
-            surface.scaleY = (if (zoom) maxOf(1.0, 1.0 / fit) else minOf(1.0, 1.0 / fit)).toFloat()
-            android.util.Log.i("RzAspect", "direct ratio=$ratio source=$source scale=" + surface.scaleX + "," + surface.scaleY)
+            surface.scaleX = (if (ratio == "fill") 1.0 else if (zoom) maxOf(1.0, fit) else minOf(1.0, fit)).toFloat()
+            surface.scaleY = (if (ratio == "fill") 1.0 else if (zoom) maxOf(1.0, 1.0 / fit) else minOf(1.0, 1.0 / fit)).toFloat()
+            android.util.Log.i("RzAspect", "TEST2 ratio=$ratio source=$source screen=$screen scale=" + surface.scaleX + "," + surface.scaleY)
         } else {
             surface.scaleX = 1f
             surface.scaleY = 1f
         }
+        return
+    }
+    rzDirectChoices.remove(this)
+    surface?.scaleX = 1f
+    surface?.scaleY = 1f
+    mpvSetPropertyString("keepaspect", if (ratio == "fill") "no" else "yes")
+    if (ratio == "fill") {
+        mpvSetPropertyString("video-aspect-override", "no")
+        mpvSetPropertyString("panscan", "0")
+        return
     }
 
     if (getDefaultSharedPreferences(applicationContext).getBoolean(PREF_SERIES_ASPECT_RATIO, false)) {
@@ -130,7 +149,7 @@ private fun aspectRatioDialogLayout(): PlayerDialogLayout {
 
 
 internal fun MPVActivity.cycleRzAspectRatio(): String {
-    val modes = listOf("-1", "panscan", "16:9", "4:3")
+    val modes = listOf("-1", "panscan", "16:9", "4:3", "fill")
     val current = modes.indexOf(currentAspectRatioChoice())
     val next = modes[(current + 1) % modes.size]
 
