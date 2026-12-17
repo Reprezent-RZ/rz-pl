@@ -26,16 +26,42 @@ internal fun MPVActivity.bindClickListeners() = with(binding) {
         seekPlaybackFromDpad(seekStepMs)
     }
 
+    val aspectNotice = android.widget.TextView(this@bindClickListeners).apply {
+        textSize = 14f
+        setTextColor(android.graphics.Color.WHITE)
+        gravity = android.view.Gravity.CENTER
+        val density = resources.displayMetrics.density
+        setPadding((12 * density).toInt(), (5 * density).toInt(), (12 * density).toInt(), (5 * density).toInt())
+        background = android.graphics.drawable.GradientDrawable().apply {
+            setColor(0xCC222222.toInt())
+            cornerRadius = 6 * density
+        }
+        isFocusable = false
+        isClickable = false
+        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        visibility = View.GONE
+    }
+    val noticeHost = this@bindClickListeners.findViewById<android.widget.FrameLayout>(android.R.id.content)
+    noticeHost.addView(aspectNotice, android.widget.FrameLayout.LayoutParams(
+        android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
+        android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
+        android.view.Gravity.BOTTOM or android.view.Gravity.CENTER_HORIZONTAL
+    ).apply { bottomMargin = (80 * resources.displayMetrics.density).toInt() })
+    val hideAspectNotice = Runnable { aspectNotice.visibility = View.GONE }
     rzAspectBtn.setOnClickListener {
         val mode = cycleRzAspectRatio()
         val ratios = resources.getStringArray(R.array.aspect_ratios)
         val names = resources.getStringArray(R.array.aspect_ratio_names)
-        val label = names.getOrNull(ratios.indexOf(mode)) ?: mode
-        android.widget.Toast.makeText(
-            this@bindClickListeners,
-            label,
-            android.widget.Toast.LENGTH_SHORT
-        ).show()
+        val label = if (mode == "fill") when (resources.configuration.locales[0].language) {
+            "sk" -> "Vyplniť"
+            "cs" -> "Vyplnit"
+            else -> "Fill"
+        } else names.getOrNull(ratios.indexOf(mode)) ?: mode
+        aspectNotice.removeCallbacks(hideAspectNotice)
+        aspectNotice.text = label
+        aspectNotice.visibility = View.VISIBLE
+        aspectNotice.bringToFront()
+        aspectNotice.postDelayed(hideAspectNotice, 1000L)
     }
 
     cycleDecoderBtn.setOnClickListener { pickDecoder() }
