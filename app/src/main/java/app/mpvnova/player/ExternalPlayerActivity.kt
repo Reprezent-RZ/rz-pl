@@ -39,6 +39,12 @@ class ExternalPlayerActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        intent.extras?.let { e ->
+            val raw = e.get("skip_segments")
+            Log.d("RZ_SKIP_DIAG", "INPUT keys=${e.keySet().sorted()}")
+            Log.d("RZ_SKIP_DIAG", "INPUT present=${e.containsKey("skip_segments")} type=${raw?.javaClass?.simpleName} length=${(raw as? String)?.length}")
+        } ?: Log.d("RZ_SKIP_DIAG", "INPUT no extras")
+
         savedInstanceState?.getStringArrayList(STATE_SUBTITLE_CACHE_PATHS)?.let(subtitleCachePaths::addAll)
         subtitleCachePaths.forEach { protectExternalSubtitleCache(File(it), this) }
         applicationContext.reclaimExternalSubtitleCaches()
@@ -197,6 +203,10 @@ class ExternalPlayerActivity : Activity() {
         if (playerIntent.containsContentUri(EXTERNAL_ALLOWED_EXTRA_KEYS))
             playerIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         try {
+
+            val diagExtras = playerIntent.extras
+            val diagRaw = diagExtras?.get("skip_segments")
+            Log.d("RZ_SKIP_DIAG", "FORWARD present=${diagExtras?.containsKey("skip_segments")} type=${diagRaw?.javaClass?.simpleName} length=${(diagRaw as? String)?.length}")
             startActivityForResult(playerIntent, REQUEST_PLAYBACK)
         } catch (e: ActivityNotFoundException) {
             Log.w(TAG, "Unable to start player for external intent", e)

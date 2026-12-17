@@ -15,6 +15,9 @@ private const val SKIP_SEGMENT_REWIND_MIN_DELTA_SEC = 1.0
  * launching app and stores it for auto-skipping. Tolerant of missing/garbage data.
  */
 internal fun MPVActivity.parseSkipSegments(extras: Bundle?) {
+
+    val diagRaw = extras?.get("skip_segments")
+    Log.d("RZ_SKIP_DIAG", "PLAYER present=${extras?.containsKey("skip_segments")} type=${diagRaw?.javaClass?.simpleName} length=${(diagRaw as? String)?.length}")
     skipSegments.resetForNewFile()
     hideSkipButton()
 
@@ -32,6 +35,8 @@ internal fun MPVActivity.parseSkipSegments(extras: Bundle?) {
         emptyList()
     }
 
+
+    Log.d("RZ_SKIP_DIAG", "PARSED valid=${skipSegments.segments.size}")
     skipSegments.syncHasActiveSegments()
     if (skipSegments.segments.isNotEmpty())
         Log.d(MPV_ACTIVITY_TAG, "Loaded ${skipSegments.segments.size} skip segment(s)")
