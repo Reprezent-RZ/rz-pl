@@ -31,7 +31,7 @@ abstract class EmbedUpdateDexMetadata extends DefaultTask {
     }
 }
 
-ext.appVersionCode = 9600
+ext.appVersionCode = 9700
 
 def releaseKeystoreProperties = new Properties()
 def releaseKeystorePropertiesFile = rootProject.file("keystore.properties")
@@ -61,7 +61,7 @@ android {
         applicationId = 'sk.rz.player'
 
         versionCode = project.ext.appVersionCode
-        versionName = "2.4-rz"
+        versionName = "2.5-rz"
 
         vectorDrawables.useSupportLibrary = true
     }
