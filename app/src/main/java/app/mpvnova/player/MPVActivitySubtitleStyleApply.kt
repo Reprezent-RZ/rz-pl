@@ -50,10 +50,11 @@ internal fun MPVActivity.applyCustomSubtitleStyle(
     applyAssStyleOverrides(styleEnabled, preLoad = preLoad)
 }
 
-// Only carries to the next file when persist is on; the saved design sticks around either way.
+// Apply the saved appearance after watch-later options, independently of track memory.
 internal fun MPVActivity.applyCustomSubtitleStyleOnFileLoad(preLoad: Boolean = false) {
-    subtitleState.resetNonPersistedOnFileLoad()
     applyCustomSubtitleStyle(preLoad = preLoad)
+    applySubScaleProperty()
+    applySecondaryPosProperty()
 }
 
 internal fun MPVActivity.snapshotSubStyleBaselineIfNeeded() {
@@ -144,7 +145,7 @@ private fun MPVActivity.applySubFont() {
 internal fun MPVActivity.readSubtitleStyleSettings(values: Map<String, *>) = with(subtitleState) {
     preserveCompanionSubtitleStyle = values.getBoolean(PREF_PRESERVE_COMPANION_SUBTITLE_STYLE, false)
     subStyleExtras = SubtitleStyleExtras.read(values)
-    customSubStyleEnabled = persistSubFilters && values.getBoolean("custom_sub_style_enabled", false)
+    customSubStyleEnabled = values.getBoolean("custom_sub_style_enabled", false)
     subStyleTextColorIndex = subtitleColorOptionIndex(
         values.getString("sub_style_text_color", SUBTITLE_TEXT_COLOR_DEFAULT_ID) ?: SUBTITLE_TEXT_COLOR_DEFAULT_ID
     )
@@ -181,7 +182,7 @@ internal fun MPVActivity.readSubtitleStyleSettings(values: Map<String, *>) = wit
         ?: SUBTITLE_FONT_DEFAULT_FAMILY).ifEmpty { SUBTITLE_FONT_DEFAULT_FAMILY }
     subStyleBold = values.getBoolean("sub_style_bold", false)
     subStyleItalic = values.getBoolean("sub_style_italic", false)
-    subStyleGrayImageSubs = persistSubFilters && values.getBoolean("sub_style_gray_image_subs", false)
+    subStyleGrayImageSubs = values.getBoolean("sub_style_gray_image_subs", false)
     subStyleOverrideAss = values.getBoolean("sub_style_override_ass", false)
     subStyleSelectiveAss = values.getBoolean("sub_style_selective_ass", false)
     subStyleForceAllAss = values.getBoolean("sub_style_force_all_ass", false)

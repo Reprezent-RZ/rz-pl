@@ -276,6 +276,7 @@ private fun MPVActivity.applySubtitleStylePreset(p: SubtitleStylePreset) {
     if (p.includeLayout) {
         applySubScaleProperty()
         applySubPosProperty()
+        writeSettings()
     }
     writeSubtitleStyleSettings()
 }

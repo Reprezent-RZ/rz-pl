@@ -1,4 +1,5 @@
 <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <ListPreference android:defaultValue="-1" android:entries="@array/rz_default_aspect_names" android:entryValues="@array/rz_default_aspect_values" android:key="rz_default_aspect" android:title="@string/rz_default_aspect_title" app:iconSpaceReserved="false" app:useSimpleSummaryProvider="true" />
     <PreferenceCategory android:title="@string/settings_category_scaling" app:iconSpaceReserved="false">
         <app.mpvnova.player.preferences.ScalerDialogPreference android:key="video_scale" android:summary="" android:title="@string/pref_video_upscale_title" app:entries="@array/scaler_list" app:iconSpaceReserved="false" />
         <app.mpvnova.player.preferences.ScalerDialogPreference android:key="video_downscale" android:summary="" android:title="@string/pref_video_downscale_title" app:entries="@array/scaler_list" app:iconSpaceReserved="false" />

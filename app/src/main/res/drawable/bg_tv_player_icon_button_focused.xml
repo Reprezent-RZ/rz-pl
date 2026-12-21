@@ -12,7 +12,7 @@
                 android:startColor="?attr/mpvFocusWash"
                 android:endColor="?attr/mpvFocusWashSoft"
                 android:type="linear" />
-            <stroke android:width="1.5dp" android:color="?attr/mpvStrokeFocus" />
+            <stroke android:width="2.5dp" android:color="?attr/mpvStrokeFocus" />
         </shape>
     </item>
 </layer-list>

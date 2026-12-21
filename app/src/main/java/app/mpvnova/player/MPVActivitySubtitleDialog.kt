@@ -58,7 +58,7 @@ private fun MPVActivity.togglePersistSubFilters() {
     }
     writeSettings()
     showToast(
-        getString(R.string.pref_persist_sub_filters_title),
+        getString(R.string.rz_sub_track_title),
         getString(if (subtitleState.persistSubFilters) R.string.status_on else R.string.status_off)
     )
 }

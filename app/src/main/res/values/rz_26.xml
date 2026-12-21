@@ -1,0 +1,68 @@
+<resources>
+    <string name="rz_default_aspect_title">Default aspect ratio</string>
+    <string name="rz_aspect_fill">Fill screen</string>
+    <string name="rz_language_order">Preferred language order</string>
+    <string name="rz_preferred_language_example">Enter ISO language codes in priority order, separated by commas (e.g. slk,ces,eng). Leave blank for automatic selection.</string>
+    <string name="rz_sub_track_title">Remember subtitle track</string>
+    <string name="rz_sub_track_summary">Remember the selected track. Appearance is always saved.</string>
+    <string name="rz_sub_style_summary">Color, size, outline, background and position. Saved automatically.</string>
+    <string name="rz_sub_reset_confirm">Reset subtitle appearance, size and position? Saved presets will be kept.</string>
+    <string name="rz_info_title">Playback information</string>
+    <string name="rz_info_unknown">Unavailable</string>
+    <string name="rz_info_resolution">Resolution</string>
+    <string name="rz_info_video">Video codec</string>
+    <string name="rz_info_fps">Frame rate</string>
+    <string name="rz_info_audio">Audio codec</string>
+    <string name="rz_info_channels">Audio channels</string>
+    <string name="rz_info_decoder">Decoder</string>
+    <string name="rz_info_output">Video output</string>
+    <string name="rz_info_source">Source</string>
+    <string name="rz_info_bitrate">Video bitrate</string>
+    <string name="rz_info_buffer">Buffered duration</string>
+    <string name="rz_info_dropped">Dropped frames</string>
+    <string name="rz_info_archive">RZ archive</string>
+    <string name="rz_info_archive_parts">RZ archive: %1$s · %2$d parts</string>
+    <string name="rz_info_network">Network stream</string>
+    <string name="rz_info_local">Local file</string>
+    <string name="rz_info_software">Software decoding</string>
+    <string-array name="rz_default_aspect_names">
+        <item>Original (automatic)</item>
+        <item>Zoom (crop)</item>
+        <item>16:9</item>
+        <item>16:10</item>
+        <item>4:3</item>
+        <item>2.35:1</item>
+        <item>Fill screen</item>
+        <item>Remember last used</item>
+    </string-array>
+    <string-array name="rz_language_names">
+        <item>Automatic (file default)</item>
+        <item>Slovak → Czech → English</item>
+        <item>Czech → Slovak → English</item>
+        <item>English → Slovak → Czech</item>
+        <item>Slovak</item>
+        <item>Czech</item>
+        <item>English</item>
+        <item>Custom language codes</item>
+    </string-array>
+    <string-array name="rz_default_aspect_values" translatable="false">
+        <item>-1</item>
+        <item>panscan</item>
+        <item>16:9</item>
+        <item>16:10</item>
+        <item>4:3</item>
+        <item>2.35</item>
+        <item>fill</item>
+        <item>last</item>
+    </string-array>
+    <string-array name="rz_language_values" translatable="false">
+        <item>auto</item>
+        <item>slk,ces,eng</item>
+        <item>ces,slk,eng</item>
+        <item>eng,slk,ces</item>
+        <item>slk</item>
+        <item>ces</item>
+        <item>eng</item>
+        <item>custom</item>
+    </string-array>
+</resources>

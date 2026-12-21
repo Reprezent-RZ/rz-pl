@@ -1,0 +1,48 @@
+<resources>
+    <string name="rz_default_aspect_title">Predvolený pomer strán</string>
+    <string name="rz_aspect_fill">Vyplniť obrazovku</string>
+    <string name="rz_language_order">Preferované poradie jazykov</string>
+    <string name="rz_preferred_language_example">Zadajte ISO kódy jazykov v poradí podľa priority, oddelené čiarkou (napr. slk,ces,eng). Prázdna hodnota znamená automatický výber.</string>
+    <string name="rz_sub_track_title">Zapamätať stopu titulkov</string>
+    <string name="rz_sub_track_summary">Zapamätá vybranú stopu. Vzhľad sa ukladá vždy.</string>
+    <string name="rz_sub_style_summary">Farba, veľkosť, obrys, pozadie a poloha. Automatické uloženie.</string>
+    <string name="rz_sub_reset_confirm">Obnoviť vzhľad, veľkosť a polohu titulkov? Uložené predvoľby zostanú zachované.</string>
+    <string name="rz_info_title">Informácie o prehrávaní</string>
+    <string name="rz_info_unknown">Nedostupné</string>
+    <string name="rz_info_resolution">Rozlíšenie</string>
+    <string name="rz_info_video">Video kodek</string>
+    <string name="rz_info_fps">Snímková frekvencia</string>
+    <string name="rz_info_audio">Zvukový kodek</string>
+    <string name="rz_info_channels">Zvukové kanály</string>
+    <string name="rz_info_decoder">Dekódovanie</string>
+    <string name="rz_info_output">Výstup videa</string>
+    <string name="rz_info_source">Zdroj</string>
+    <string name="rz_info_bitrate">Dátový tok videa</string>
+    <string name="rz_info_buffer">Načítané dopredu</string>
+    <string name="rz_info_dropped">Vynechané snímky</string>
+    <string name="rz_info_archive">RZ archív</string>
+    <string name="rz_info_archive_parts">RZ archív: %1$s · %2$d dielov</string>
+    <string name="rz_info_network">Sieťový stream</string>
+    <string name="rz_info_local">Miestny súbor</string>
+    <string name="rz_info_software">Softvérové dekódovanie</string>
+    <string-array name="rz_default_aspect_names">
+        <item>Originál (automaticky)</item>
+        <item>Priblíženie (orezanie)</item>
+        <item>16:9</item>
+        <item>16:10</item>
+        <item>4:3</item>
+        <item>2.35:1</item>
+        <item>Vyplniť obrazovku</item>
+        <item>Zapamätať posledný použitý</item>
+    </string-array>
+    <string-array name="rz_language_names">
+        <item>Automaticky (podľa súboru)</item>
+        <item>Slovenčina → čeština → angličtina</item>
+        <item>Čeština → slovenčina → angličtina</item>
+        <item>Angličtina → slovenčina → čeština</item>
+        <item>Slovenčina</item>
+        <item>Čeština</item>
+        <item>Angličtina</item>
+        <item>Vlastné jazykové kódy</item>
+    </string-array>
+</resources>

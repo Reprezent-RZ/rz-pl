@@ -52,16 +52,17 @@ internal fun MPVActivity.bindClickListeners() = with(binding) {
         val mode = cycleRzAspectRatio()
         val ratios = resources.getStringArray(R.array.aspect_ratios)
         val names = resources.getStringArray(R.array.aspect_ratio_names)
-        val label = if (mode == "fill") when (resources.configuration.locales[0].language) {
-            "sk" -> "Vyplniť"
-            "cs" -> "Vyplnit"
-            else -> "Fill"
-        } else names.getOrNull(ratios.indexOf(mode)) ?: mode
+        val label = if (mode == "fill") getString(R.string.rz_aspect_fill)
+        else names.getOrNull(ratios.indexOf(mode)) ?: mode
         aspectNotice.removeCallbacks(hideAspectNotice)
         aspectNotice.text = label
         aspectNotice.visibility = View.VISIBLE
         aspectNotice.bringToFront()
         aspectNotice.postDelayed(hideAspectNotice, 1000L)
+    }
+
+    this@bindClickListeners.player.addOnLayoutChangeListener { _, l, t, r, b, ol, ot, oldRight, ob ->
+        if (r - l != oldRight - ol || b - t != ob - ot) refreshRzAspectForVideo()
     }
 
     cycleDecoderBtn.setOnClickListener { pickDecoder() }
@@ -72,7 +73,9 @@ internal fun MPVActivity.bindClickListeners() = with(binding) {
     TooltipCompat.setTooltipText(subAdjustBtn, getString(R.string.subtitle_adjust))
     shadersBtn.setOnClickListener { openShaderManagerPanel() }
     TooltipCompat.setTooltipText(shadersBtn, getString(R.string.shader_manager_title))
-    statsToggleBtn.setOnClickListener { toggleStatsFromButton() }
+    statsToggleBtn.contentDescription = getString(R.string.rz_info_title)
+    TooltipCompat.setTooltipText(statsToggleBtn, getString(R.string.rz_info_title))
+    statsToggleBtn.setOnClickListener { showRzPlaybackInfo() }
     cycleSpeedBtn.setOnClickListener { cycleSpeed() }
     voiceBoostBtn.setOnClickListener { adjustVoiceBoost(1, wrap = true) }
     volumeBoostBtn.setOnClickListener { adjustVolumeBoost(1, wrap = true) }
@@ -87,7 +90,8 @@ internal fun MPVActivity.bindClickListeners() = with(binding) {
 internal fun MPVActivity.bindLongClickListeners() = with(binding) {
     cycleAudioBtn.setOnLongClickListener { cycleAudio(); true }
     cycleSpeedBtn.setOnLongClickListener { pickSpeed(); true }
-    cycleSubsBtn.setOnLongClickListener { cycleSub(); true }
+    cycleSubsBtn.setOnLongClickListener { openSubtitleStyleDialog(); true }
+    rzAspectBtn.setOnLongClickListener { openAspectMenu(keepPlaybackForDialog()); true }
     prevBtn.setOnLongClickListener { openPlaylistMenu(pauseForDialog()); true }
     nextBtn.setOnLongClickListener { openPlaylistMenu(pauseForDialog()); true }
     cycleDecoderBtn.setOnLongClickListener { cycleDecoderMode(); true }

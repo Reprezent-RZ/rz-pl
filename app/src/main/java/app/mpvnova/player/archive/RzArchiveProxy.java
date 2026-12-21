@@ -481,13 +481,17 @@ public final class RzArchiveProxy {
         }
         RzArchiveRangeReader reader=new RzArchiveRangeReader(list,size,key,iv,mode);
         Arrays.fill(key,(byte)0);Arrays.fill(iv,(byte)0);
-        try{return new Session(reader, "mp4".equals(j.optString("media", "mkv")));}catch(Exception e){reader.close();throw e;}
+        try{return new Session(reader, "mp4".equals(j.optString("media", "mkv")), format, p.length());}catch(Exception e){reader.close();throw e;}
     }
     public static final class Session implements AutoCloseable {
         private final RzArchiveRangeReader reader;
         private final ServerSocket server;
         private final String path;
         private final String mime;
+        private final String format;
+        private final int partCount;
+        public String getFormat(){return format;}
+        public int getPartCount(){return partCount;}
         private final ExecutorService workers=new ThreadPoolExecutor(0,4,30,TimeUnit.SECONDS,new SynchronousQueue<>());
         private final Set<Socket> clients=Collections.synchronizedSet(new HashSet<>());
         private volatile boolean closed=false;
@@ -524,8 +528,10 @@ public final class RzArchiveProxy {
             }
         }
         private final Thread acceptor;
-        Session(RzArchiveRangeReader reader, boolean mp4) throws IOException {
+        Session(RzArchiveRangeReader reader, boolean mp4, String format, int partCount) throws IOException {
             this.reader=reader;
+            this.format=format;
+            this.partCount=partCount;
             byte[] token=new byte[24];new SecureRandom().nextBytes(token);
             StringBuilder t=new StringBuilder();for(byte b:token)t.append(String.format(Locale.ROOT,"%02x",b&255));
             path="/"+t+(mp4?"/video.mp4":"/video.mkv");

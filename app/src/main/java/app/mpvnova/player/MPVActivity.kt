@@ -227,6 +227,8 @@ open class MPVActivity : AppCompatActivity() {
     internal var currentVideoTitle: String? = null
     internal var currentTrackSeriesKey: String? = null
     internal var currentAspectSeriesKey: String? = null
+    @Volatile internal var rzAspectChoice = RZ_ASPECT_ORIGINAL
+    internal var rzAspectAppliedVo: String? = null
     internal var currentSubDelaySeriesKey: String? = null
     internal val tmdbTitleController by lazy { TmdbTitleController(this) { updatePlayerTitleOverlay() } }
     internal var playerTitleStyle = PlayerTitleStyle.DEFAULT
@@ -420,7 +422,10 @@ open class MPVActivity : AppCompatActivity() {
         activityIsForeground = true
         systemIs24HourFormat = null
         if (playbackSession.playbackHasStarted) refreshCompanionSubtitleStyle()
-        if (playbackSession.playbackHasStarted) applyFireTvVideoEdgeCropIfNeeded()
+        if (playbackSession.playbackHasStarted) {
+            applyFireTvVideoEdgeCropIfNeeded()
+            refreshRzAspectForVideo()
+        }
         scheduleScreensaver()
         stopServiceHandler.removeCallbacks(stopServiceRunnable)
         stopServiceHandler.postDelayed(stopServiceRunnable, BACKGROUND_SERVICE_STOP_DELAY_MS)

@@ -115,7 +115,7 @@ private fun trackMemoryKeys(type: String): Pair<String, String> = when (type) {
     else    -> throw IllegalArgumentException("unknown track type: $type")
 }
 
-internal fun clearTrackMemory(prefs: SharedPreferences, kind: RememberedTrackKind) {
+internal fun clearTrackMemory(prefs: SharedPreferences, kind: RememberedTrackKind, clearSeriesDelays: Boolean = true) {
     val (titleKey, langKey) = trackMemoryKeys(kind.trackType)
     val editor = prefs.edit().remove(titleKey).remove(langKey)
     if (kind == RememberedTrackKind.SUBTITLE) {
@@ -124,7 +124,7 @@ internal fun clearTrackMemory(prefs: SharedPreferences, kind: RememberedTrackKin
             .remove(TRACK_MEMORY_SUB_DUPLICATE_INDEX_KEY)
             .remove(TRACK_MEMORY_SUB_DUPLICATE_COUNT_KEY)
             .remove(TRACK_MEMORY_SUB_SERIES_KEY)
-            .remove(SERIES_SUB_DELAYS_KEY)
+        if (clearSeriesDelays) editor.remove(SERIES_SUB_DELAYS_KEY)
     }
     val cache = SeriesTrackSelectionCache(prefs.getString(SERIES_TRACK_SELECTIONS_KEY, null))
     cache.clear(kind)

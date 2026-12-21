@@ -24,7 +24,7 @@ internal fun MPVActivity.openSubtitleStyleDialog(
     impl.onReset = {
         AlertDialog.Builder(this)
             .setTitle(R.string.sub_editor_reset)
-            .setMessage(R.string.sub_editor_reset_confirm)
+            .setMessage(R.string.rz_sub_reset_confirm)
             .setNegativeButton(R.string.dialog_cancel, null)
             .setPositiveButton(R.string.sub_editor_reset) { _, _ ->
                 resetSubtitleEditorStyle()

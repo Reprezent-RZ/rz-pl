@@ -308,9 +308,55 @@ class UIPreference : StyledPreferenceFragment(R.xml.pref_ui) {
     }
 }
 
-class AudioPreference : StyledPreferenceFragment(R.xml.pref_rz_audio)
+class AudioPreference : StyledPreferenceFragment(R.xml.pref_rz_audio) {
+    override fun onPreferencesLoaded() {
+        bindRzLanguageOrder("audio", app.mpvnova.player.RememberedTrackKind.AUDIO)
+    }
+}
 
-class SubtitlesPreference : StyledPreferenceFragment(R.xml.pref_rz_subtitles)
+class SubtitlesPreference : StyledPreferenceFragment(R.xml.pref_rz_subtitles) {
+    override fun onPreferencesLoaded() {
+        bindRzLanguageOrder("subtitle", app.mpvnova.player.RememberedTrackKind.SUBTITLE)
+    }
+}
+
+private fun PreferenceFragmentCompat.bindRzLanguageOrder(
+    kind: String,
+    trackKind: app.mpvnova.player.RememberedTrackKind,
+) {
+    val custom = findPreference<EditTextPreference>("default_${kind}_language") ?: return
+    val chooser = findPreference<ListPreference>("rz_${kind}_language_choice") ?: return
+    val prefs = PreferenceManager.getDefaultSharedPreferences(requireContext())
+    fun choiceFor(value: String): String = when {
+        value.isBlank() -> "auto"
+        value in chooser.entryValues.map { it.toString() } -> value
+        else -> "custom"
+    }
+    fun clearIfChanged(value: String) {
+        if (custom.text.orEmpty() != value) {
+            app.mpvnova.player.clearTrackMemory(prefs, trackKind, clearSeriesDelays = false)
+        }
+    }
+    chooser.value = choiceFor(custom.text.orEmpty())
+    chooser.setOnPreferenceChangeListener { _, newValue ->
+        val choice = newValue.toString()
+        if (choice == "custom") {
+            onDisplayPreferenceDialog(custom)
+            false
+        } else {
+            val value = if (choice == "auto") "" else choice
+            clearIfChanged(value)
+            custom.text = value
+            true
+        }
+    }
+    custom.setOnPreferenceChangeListener { _, newValue ->
+        val value = newValue.toString()
+        clearIfChanged(value)
+        chooser.value = choiceFor(value)
+        true
+    }
+}
 
 class DeveloperPreference : StyledPreferenceFragment(R.xml.pref_developer)
 

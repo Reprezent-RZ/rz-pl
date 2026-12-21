@@ -5,7 +5,7 @@ import android.view.View
 internal class PlayerSubtitleState(
     onUpdateControlsPosition: () -> Unit,
 ) {
-    // Subtitle filter & persistence.
+    // Appearance is always saved. This legacy toggle only remembers the selected track.
     var persistSubFilters = false
     // SUB_SCALE_STEPS index; default=1.0 at index 10
     var subScaleLevel = DEFAULT_SUB_SCALE_INDEX
@@ -86,14 +86,6 @@ internal class PlayerSubtitleState(
             }
             subStyleOverrideAss -> subStyleSelectiveAss = false
         }
-    }
-
-    // Only carries to the next file when persist is on; the saved design sticks around either way.
-    fun resetNonPersistedOnFileLoad() {
-        if (persistSubFilters) return
-        customSubStyleEnabled = false
-        subStyleGrayImageSubs = false
-        subWidthLevel = DEFAULT_SUB_WIDTH_INDEX
     }
 
     fun resetEditorStyle(): Boolean {

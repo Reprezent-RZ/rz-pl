@@ -89,7 +89,6 @@ internal fun MPVActivity.swapPrimaryAndSecondarySub() {
 }
 
 internal fun MPVActivity.applySavedSubFilterDefaults() {
-    if (!subtitleState.persistSubFilters) return
     mpvSetOptionString("sub-scale", SUB_SCALE_STEPS[subtitleState.subScaleLevel].toString())
     mpvSetOptionString("sub-pos", SUB_POSITION_STEPS[subtitleState.subPosLevel].toString())
     mpvSetOptionString("secondary-sub-pos", SUB_POSITION_STEPS[subtitleState.secondaryPosLevel].toString())

@@ -49,7 +49,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="@string/pref_persist_sub_filters_title"
+                android:text="@string/rz_sub_track_title"
                 android:textColor="@color/tv_text"
                 android:textSize="13sp"
                 android:textStyle="bold" />
@@ -60,7 +60,7 @@
                 android:layout_marginTop="2dp"
                 android:maxLines="2"
                 android:ellipsize="end"
-                android:text="@string/dialog_persist_sub_filters_summary"
+                android:text="@string/rz_sub_track_summary"
                 android:textColor="@color/tv_text_dim"
                 android:textSize="10sp" />
         </LinearLayout>
@@ -163,7 +163,7 @@
                 android:layout_marginTop="2dp"
                 android:maxLines="2"
                 android:ellipsize="end"
-                android:text="@string/sub_style_row_summary"
+                android:text="@string/rz_sub_style_summary"
                 android:textColor="@color/tv_text_dim"
                 android:textSize="10sp" />
         </LinearLayout>

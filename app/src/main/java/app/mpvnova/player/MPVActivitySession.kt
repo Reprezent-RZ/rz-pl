@@ -83,32 +83,11 @@ internal fun MPVActivity.writeSettingsNow(force: Boolean = false) {
         putInt("downmix_level", persistedAudioFilterLevel(audioFilters.downmixLevel))
 
         putBoolean("persist_sub_filters", subtitleState.persistSubFilters)
-        putInt(
-            "sub_scale_level",
-            persistedSubFilterLevel(subtitleState.subScaleLevel, DEFAULT_SUB_SCALE_INDEX)
-        )
+        putInt("sub_scale_level", subtitleState.subScaleLevel)
         putInt("sub_scale_steps_version", SUB_SCALE_STEPS_VERSION)
-        putInt(
-            "sub_pos_pct",
-            persistedSubPositionLevel(
-                SUB_POSITION_STEPS[subtitleState.subPosLevel],
-                DEFAULT_SUB_POSITION_PERCENT
-            )
-        )
-        putInt(
-            "secondary_sub_pos_pct",
-            persistedSubPositionLevel(
-                SUB_POSITION_STEPS[subtitleState.secondaryPosLevel],
-                DEFAULT_SECONDARY_SUB_POSITION_PERCENT
-            )
-        )
-        putInt(
-            "sub_width_pct",
-            persistedSubPositionLevel(
-                SUB_WIDTH_STEPS[subtitleState.subWidthLevel],
-                DEFAULT_SUB_WIDTH_PERCENT
-            )
-        )
+        putInt("sub_pos_pct", SUB_POSITION_STEPS[subtitleState.subPosLevel])
+        putInt("secondary_sub_pos_pct", SUB_POSITION_STEPS[subtitleState.secondaryPosLevel])
+        putInt("sub_width_pct", SUB_WIDTH_STEPS[subtitleState.subWidthLevel])
         apply()
     }
 }

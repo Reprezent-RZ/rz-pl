@@ -1,0 +1,48 @@
+<resources>
+    <string name="rz_default_aspect_title">Výchozí poměr stran</string>
+    <string name="rz_aspect_fill">Vyplnit obrazovku</string>
+    <string name="rz_language_order">Preferované pořadí jazyků</string>
+    <string name="rz_preferred_language_example">Zadejte ISO kódy jazyků podle priority, oddělené čárkou (např. slk,ces,eng). Prázdná hodnota znamená automatický výběr.</string>
+    <string name="rz_sub_track_title">Zapamatovat stopu titulků</string>
+    <string name="rz_sub_track_summary">Zapamatuje vybranou stopu. Vzhled se ukládá vždy.</string>
+    <string name="rz_sub_style_summary">Barva, velikost, obrys, pozadí a poloha. Automatické uložení.</string>
+    <string name="rz_sub_reset_confirm">Obnovit vzhled, velikost a polohu titulků? Uložené předvolby zůstanou zachovány.</string>
+    <string name="rz_info_title">Informace o přehrávání</string>
+    <string name="rz_info_unknown">Nedostupné</string>
+    <string name="rz_info_resolution">Rozlišení</string>
+    <string name="rz_info_video">Video kodek</string>
+    <string name="rz_info_fps">Snímková frekvence</string>
+    <string name="rz_info_audio">Zvukový kodek</string>
+    <string name="rz_info_channels">Zvukové kanály</string>
+    <string name="rz_info_decoder">Dekódování</string>
+    <string name="rz_info_output">Výstup videa</string>
+    <string name="rz_info_source">Zdroj</string>
+    <string name="rz_info_bitrate">Datový tok videa</string>
+    <string name="rz_info_buffer">Načteno dopředu</string>
+    <string name="rz_info_dropped">Vynechané snímky</string>
+    <string name="rz_info_archive">RZ archiv</string>
+    <string name="rz_info_archive_parts">RZ archiv: %1$s · %2$d dílů</string>
+    <string name="rz_info_network">Síťový stream</string>
+    <string name="rz_info_local">Místní soubor</string>
+    <string name="rz_info_software">Softwarové dekódování</string>
+    <string-array name="rz_default_aspect_names">
+        <item>Originál (automaticky)</item>
+        <item>Přiblížení (ořez)</item>
+        <item>16:9</item>
+        <item>16:10</item>
+        <item>4:3</item>
+        <item>2.35:1</item>
+        <item>Vyplnit obrazovku</item>
+        <item>Zapamatovat naposledy použitý</item>
+    </string-array>
+    <string-array name="rz_language_names">
+        <item>Automaticky (podle souboru)</item>
+        <item>Slovenština → čeština → angličtina</item>
+        <item>Čeština → slovenština → angličtina</item>
+        <item>Angličtina → slovenština → čeština</item>
+        <item>Slovenština</item>
+        <item>Čeština</item>
+        <item>Angličtina</item>
+        <item>Vlastní jazykové kódy</item>
+    </string-array>
+</resources>

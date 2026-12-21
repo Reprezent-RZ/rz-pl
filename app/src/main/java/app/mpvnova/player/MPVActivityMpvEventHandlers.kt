@@ -236,6 +236,10 @@ private fun MPVActivity.handleMpvFileLoaded() {
     playbackSession.initialFileLoadApplied = true
     recordRecentHistoryOnFileLoaded(resumedStartPositionMs)
     eventUiHandler.post {
+        if (activityIsDestroying || !playbackSession.initialFileLoadApplied || playbackSession.playbackEnded)
+            return@post
+        applyAspectRatioChoice(rzAspectChoice)
+        applyBluetoothAudioDelayForRoute()
         updateSubtitleControlsPosition()
         refreshCompanionSubtitleStyle()
         refreshSubWidthAssOverrides()

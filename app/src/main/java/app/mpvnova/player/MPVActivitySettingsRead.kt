@@ -233,23 +233,16 @@ internal fun MPVActivity.readSubFilterSettings(prefs: SharedPreferences) {
             .apply()
     }
     subtitleState.persistSubFilters = prefs.getBoolean("persist_sub_filters", false)
-    if (subtitleState.persistSubFilters) {
-        subtitleState.subScaleLevel = migratedScaleLevel
-        subtitleState.subPosLevel = nearestSubPositionIndex(
-            SUB_POSITION_STEPS,
-            prefs.getInt("sub_pos_pct", DEFAULT_SUB_POSITION_PERCENT)
-        )
-        subtitleState.secondaryPosLevel = nearestSubPositionIndex(
-            SUB_POSITION_STEPS,
-            prefs.getInt("secondary_sub_pos_pct", DEFAULT_SECONDARY_SUB_POSITION_PERCENT)
-        )
-        subtitleState.subWidthLevel = nearestSubPositionIndex(
-            SUB_WIDTH_STEPS,
-            prefs.getInt("sub_width_pct", DEFAULT_SUB_WIDTH_PERCENT)
-        )
-    } else {
-        subtitleState.resetFilterLevelsToDefaults()
-    }
+    subtitleState.subScaleLevel = migratedScaleLevel
+    subtitleState.subPosLevel = nearestSubPositionIndex(
+        SUB_POSITION_STEPS, prefs.getInt("sub_pos_pct", DEFAULT_SUB_POSITION_PERCENT)
+    )
+    subtitleState.secondaryPosLevel = nearestSubPositionIndex(
+        SUB_POSITION_STEPS, prefs.getInt("secondary_sub_pos_pct", DEFAULT_SECONDARY_SUB_POSITION_PERCENT)
+    )
+    subtitleState.subWidthLevel = nearestSubPositionIndex(
+        SUB_WIDTH_STEPS, prefs.getInt("sub_width_pct", DEFAULT_SUB_WIDTH_PERCENT)
+    )
 }
 
 internal fun nearestSubPositionIndex(steps: IntArray, value: Int): Int {

@@ -185,6 +185,8 @@ class ExternalPlayerActivity : Activity() {
                         playerIntent.putExtra(
                             "rz_archive_resume_id", resumeHash
                         )
+                        playerIntent.putExtra("rz_archive_format", session.format)
+                        playerIntent.putExtra("rz_archive_parts", session.partCount)
                         playerIntent.setDataAndType(Uri.parse(session.url), playerIntent.type)
                         launchPlayerNow(playerIntent)
                     }

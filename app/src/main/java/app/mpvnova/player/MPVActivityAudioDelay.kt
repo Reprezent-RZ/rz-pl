@@ -123,7 +123,7 @@ internal fun MPVActivity.currentAudioDelayMs(): Long {
 }
 
 private fun MPVActivity.setAudioDelayMs(delayMs: Long) {
-    player.audioDelay = delayMs / MPV_MILLIS_PER_SECOND_DOUBLE
+    mpvSetPropertyDouble("file-local-options/audio-delay", delayMs / MPV_MILLIS_PER_SECOND_DOUBLE)
 }
 
 private fun secondsToMillis(seconds: Double): Long {
