@@ -37,6 +37,11 @@ private fun MPVActivity.handleMpvPlaybackRestart() {
     }
     // First frame from the rebuilt decoder — flush A/V/subs via tiny seek, then unpause.
     decoderFallback.onPlaybackRestart(eventUiHandler)
+    rzAspectPlaybackReady = true
+    eventUiHandler.post {
+        refreshRzAspectForVideo()
+        rzDirectSubtitles.refresh()
+    }
 }
 
 private fun MPVActivity.handleMpvEndFile() {
@@ -76,12 +81,19 @@ private fun MPVActivity.handleMpvEndFile() {
 }
 
 private fun MPVActivity.handleMpvStartFile() {
+    rzAspectPlaybackReady = false
     val path = currentMpvPath()
     val restoreDecoderAfterFailure = decoderFallback.onStartFile(path, eventUiHandler, player)
     resetChapterCache()
     skipSegments.playbackReady = false
     psc.update("demuxer-cache-time")
     eventUiHandler.post {
+        rzAspectAppliedVo = null
+        eventUiHandler.removeCallbacks(rzAspectRefreshRunnable)
+        rzDirectSubtitles.stop()
+        // Clear any previous file's UI transform without touching the decoder.
+        if (player.scaleX != 1f) player.scaleX = 1f
+        if (player.scaleY != 1f) player.scaleY = 1f
         updatePlaybackBuffer()
         closeOpenSubtitlesSearch(restorePlayback = false)
         releaseOpenSubtitlesPlaybackFiles()
@@ -238,7 +250,8 @@ private fun MPVActivity.handleMpvFileLoaded() {
     eventUiHandler.post {
         if (activityIsDestroying || !playbackSession.initialFileLoadApplied || playbackSession.playbackEnded)
             return@post
-        applyAspectRatioChoice(rzAspectChoice)
+        refreshRzAspectForVideo()
+        rzDirectSubtitles.refresh()
         applyBluetoothAudioDelayForRoute()
         updateSubtitleControlsPosition()
         refreshCompanionSubtitleStyle()

@@ -28,11 +28,9 @@ internal fun MPVActivity.applySeriesAspectRatio() {
         prefs.getStringIfTyped(PREF_RZ_LAST_ASPECT),
         stored,
     )
-    // Set file-local options on the mpv hook thread, before the first frame.
-    // SurfaceView transforms are applied separately on the UI thread after FILE_LOADED.
-    applyFileAspectRatio(
-        if (mpvGetPropertyString("current-vo") == "mediacodec_embed") RZ_ASPECT_ORIGINAL else rzAspectChoice
-    )
+    // Resolve only the saved mode here. Video output may not exist yet, and
+    // writing aspect/keepaspect at this point can reconfigure direct Realtek
+    // surfaces before their first frame. Apply after PLAYBACK_RESTART instead.
 }
 
 internal fun applyFileAspectRatio(ratio: String) {

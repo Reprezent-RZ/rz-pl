@@ -17,7 +17,10 @@ internal fun nextRzAspect(current: String): String =
     RZ_ASPECT_CYCLE[(RZ_ASPECT_CYCLE.indexOf(current) + 1) % RZ_ASPECT_CYCLE.size]
 
 internal fun rzDirectAspectScale(ratio: String, source: Double, width: Int, height: Int): Pair<Float, Float> {
-    if (ratio == "fill" || width <= 0 || height <= 0 || !source.isFinite() || source <= 0.0)
+    // The native direct decoder already controls the original display geometry.
+    // Do not transform it at startup in Original mode.
+    if (ratio == RZ_ASPECT_ORIGINAL || ratio == "fill" || width <= 0 || height <= 0 ||
+        !source.isFinite() || source !in 0.1..10.0)
         return 1f to 1f
     val target = when (ratio) {
         "16:9" -> 16.0 / 9

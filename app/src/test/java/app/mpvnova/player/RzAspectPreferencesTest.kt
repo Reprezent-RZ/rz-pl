@@ -28,11 +28,18 @@ class RzAspectPreferencesTest {
     @Test fun directSurfaceFitsOrCropsWithoutChangingTransport() {
         val original = rzDirectAspectScale("-1", 2.35, 1920, 1080)
         assertEquals(1f, original.first, 0.0001f)
-        assertEquals((1920.0 / 1080 / 2.35).toFloat(), original.second, 0.0001f)
+        assertEquals(1f, original.second, 0.0001f)
         val zoom = rzDirectAspectScale("panscan", 2.35, 1920, 1080)
         assertEquals((2.35 / (1920.0 / 1080)).toFloat(), zoom.first, 0.0001f)
         assertEquals(1f, zoom.second, 0.0001f)
         assertEquals(1f to 1f, rzDirectAspectScale("fill", 2.35, 1920, 1080))
         assertEquals(1f to 1f, rzDirectAspectScale("-1", 0.0, 1920, 1080))
+        assertEquals(1f to 1f, rzDirectAspectScale("panscan", Double.NaN, 1920, 1080))
+        assertEquals(1f to 1f, rzDirectAspectScale("panscan", 2.35, 0, 1080))
+        val zoomOtherVideo = rzDirectAspectScale("panscan", 16.0 / 9.0, 1920, 1080)
+        assertEquals(1f, zoomOtherVideo.first, 0.0001f)
+        assertEquals(1f, zoomOtherVideo.second, 0.0001f)
+        val zoomOtherDisplay = rzDirectAspectScale("panscan", 2.35, 1280, 800)
+        assertEquals((2.35 / (1280.0 / 800.0)).toFloat(), zoomOtherDisplay.first, 0.0001f)
     }
 }

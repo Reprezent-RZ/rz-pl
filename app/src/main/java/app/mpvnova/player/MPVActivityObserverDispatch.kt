@@ -162,6 +162,7 @@ private val STRING_UI_HANDLERS: Map<String, MPVActivity.() -> Unit> = mapOf(
         player.invalidateHi10pH264Cache()
         updateDecoderButton()
         refreshRzAspectForVideo()
+        rzDirectSubtitles.refresh()
     },
 )
 

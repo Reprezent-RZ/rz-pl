@@ -229,6 +229,9 @@ open class MPVActivity : AppCompatActivity() {
     internal var currentAspectSeriesKey: String? = null
     @Volatile internal var rzAspectChoice = RZ_ASPECT_ORIGINAL
     internal var rzAspectAppliedVo: String? = null
+    @Volatile internal var rzAspectPlaybackReady = false
+    internal val rzAspectRefreshRunnable = Runnable { applyRzAspectForCurrentVideo() }
+    internal val rzDirectSubtitles by lazy { RzDirectSubtitleOverlay(this) }
     internal var currentSubDelaySeriesKey: String? = null
     internal val tmdbTitleController by lazy { TmdbTitleController(this) { updatePlayerTitleOverlay() } }
     internal var playerTitleStyle = PlayerTitleStyle.DEFAULT
@@ -302,6 +305,7 @@ open class MPVActivity : AppCompatActivity() {
         Log.v(MPV_ACTIVITY_TAG, "Exiting.")
         activityIsDestroying = true
         activityIsForeground = false
+        rzDirectSubtitles.stop()
         player.removeObserver(mpvEventObserver)
         removeMpvLogObserver(mpvLogObserver)
         unregisterAppUpdateAvailabilityObserver()
@@ -369,6 +373,7 @@ open class MPVActivity : AppCompatActivity() {
         updateMediaSessionNow()
 
         activityIsForeground = false
+        rzDirectSubtitles.stop()
         cancelTrackListUiRefresh()
         cancelSkipButtonAutoHide()
         decoderFallback.onPause(eventUiHandler, resumePlayback = shouldBackground && !isFinishing) {
@@ -425,6 +430,7 @@ open class MPVActivity : AppCompatActivity() {
         if (playbackSession.playbackHasStarted) {
             applyFireTvVideoEdgeCropIfNeeded()
             refreshRzAspectForVideo()
+            rzDirectSubtitles.refresh()
         }
         scheduleScreensaver()
         stopServiceHandler.removeCallbacks(stopServiceRunnable)
