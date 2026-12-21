@@ -2,8 +2,6 @@ package app.mpvnova.player
 
 import android.content.SharedPreferences
 import androidx.preference.PreferenceManager.getDefaultSharedPreferences
-import java.util.Locale
-import java.util.MissingResourceException
 
 internal const val PREF_LIMIT_PREFERRED_LANGUAGE_SUBTITLES = "limit_preferred_language_subtitles"
 
@@ -25,7 +23,7 @@ internal fun MPVActivity.applyPreferredLanguageSubtitles(
     val prefs = getDefaultSharedPreferences(applicationContext)
     if (!prefs.getBoolean(PREF_LIMIT_PREFERRED_LANGUAGE_SUBTITLES, false)) return false
     val preferredAudio = prefs.getString("default_audio_language", "eng").orEmpty()
-    val preferredAudioCodes = preferredLanguageCodes(preferredAudio)
+    val preferredAudioCodes = rzLanguageOrder(preferredAudio).toSet()
     val audioLanguage = resolveAudioLanguageForPreferredSubtitles(
         preSelect = preSelect,
         preSelectAudioId = preSelectAudioId,
@@ -34,7 +32,7 @@ internal fun MPVActivity.applyPreferredLanguageSubtitles(
     if (audioLanguage !in preferredAudioCodes) return false
     val candidates = rankPreferredSubtitles(
         audioLanguage,
-        prefs.getString("default_subtitle_language", "eng").orEmpty(),
+        rzLanguageOrder(prefs.getString("default_subtitle_language", "eng").orEmpty()).joinToString(","),
         listTrackMeta("sub"),
         player.sid.takeIf { it > 0 },
     )
@@ -90,21 +88,3 @@ private fun normalizedLanguage(language: String): String? =
 
 internal fun subtitleLanguageMatches(first: String, second: String): Boolean =
     first.isNotBlank() && second.isNotBlank() && subtitleLanguageCode(first) == subtitleLanguageCode(second)
-
-private fun subtitleLanguageCode(value: String): String {
-    val code = value.trim().lowercase(Locale.ROOT).substringBefore('-').substringBefore('_')
-    val language = SUBTITLE_LANGUAGE_ALIASES[code] ?: code
-    return try {
-        Locale.forLanguageTag(language).isO3Language.ifEmpty { language }
-    } catch (_: MissingResourceException) {
-        language
-    }
-}
-
-private val SUBTITLE_LANGUAGE_ALIASES = mapOf(
-    "english" to "eng", "japanese" to "jpn", "german" to "deu", "french" to "fra",
-    "alb" to "sqi", "arm" to "hye", "baq" to "eus", "bur" to "mya", "chi" to "zho",
-    "cze" to "ces", "dut" to "nld", "fre" to "fra", "geo" to "kat", "ger" to "deu",
-    "gre" to "ell", "ice" to "isl", "mac" to "mkd", "mao" to "mri", "may" to "msa",
-    "per" to "fas", "rum" to "ron", "slo" to "slk", "tib" to "bod", "wel" to "cym",
-)

@@ -317,6 +317,10 @@ class AudioPreference : StyledPreferenceFragment(R.xml.pref_rz_audio) {
 class SubtitlesPreference : StyledPreferenceFragment(R.xml.pref_rz_subtitles) {
     override fun onPreferencesLoaded() {
         bindRzLanguageOrder("subtitle", app.mpvnova.player.RememberedTrackKind.SUBTITLE)
+        findPreference<Preference>("rz_sub_appearance")?.setOnPreferenceClickListener {
+            app.mpvnova.player.showSubtitleAppearanceSettings(requireContext())
+            true
+        }
     }
 }
 
@@ -324,37 +328,53 @@ private fun PreferenceFragmentCompat.bindRzLanguageOrder(
     kind: String,
     trackKind: app.mpvnova.player.RememberedTrackKind,
 ) {
-    val custom = findPreference<EditTextPreference>("default_${kind}_language") ?: return
-    val chooser = findPreference<ListPreference>("rz_${kind}_language_choice") ?: return
+    val primary = findPreference<ListPreference>("rz_${kind}_language_primary") ?: return
+    val fallback = findPreference<ListPreference>("rz_${kind}_language_fallback") ?: return
     val prefs = PreferenceManager.getDefaultSharedPreferences(requireContext())
-    fun choiceFor(value: String): String = when {
-        value.isBlank() -> "auto"
-        value in chooser.entryValues.map { it.toString() } -> value
-        else -> "custom"
+    val key = "default_${kind}_language"
+    val auto = app.mpvnova.player.RZ_LANGUAGE_AUTO
+    val old = prefs.getString(key, "eng").orEmpty()
+    var order = app.mpvnova.player.rzLanguageOrder(old)
+    val locale = androidx.core.os.ConfigurationCompat.getLocales(resources.configuration)[0]
+        ?: java.util.Locale.getDefault()
+    val choices = (app.mpvnova.player.rzLanguageChoices(locale) +
+        order.map { it to java.util.Locale(it).getDisplayLanguage(locale) }).distinctBy { it.first }
+
+    fun sync() {
+        val first = order.getOrNull(0) ?: auto
+        val second = order.getOrNull(1) ?: auto
+        primary.entries = (listOf(getString(R.string.rz_language_automatic)) + choices.map { it.second }).toTypedArray()
+        primary.entryValues = (listOf(auto) + choices.map { it.first }).toTypedArray()
+        val remaining = choices.filter { it.first != first }
+        fallback.entries = (listOf(getString(R.string.rz_language_no_fallback)) + remaining.map { it.second }).toTypedArray()
+        fallback.entryValues = (listOf(auto) + remaining.map { it.first }).toTypedArray()
+        primary.value = first
+        fallback.value = second
+        fallback.isEnabled = first != auto
     }
-    fun clearIfChanged(value: String) {
-        if (custom.text.orEmpty() != value) {
+
+    fun save(next: List<String>) {
+        if (order != next) {
             app.mpvnova.player.clearTrackMemory(prefs, trackKind, clearSeriesDelays = false)
+            order = next
+            prefs.edit().putString(key, order.joinToString(",")).apply()
         }
+        sync()
     }
-    chooser.value = choiceFor(custom.text.orEmpty())
-    chooser.setOnPreferenceChangeListener { _, newValue ->
-        val choice = newValue.toString()
-        if (choice == "custom") {
-            onDisplayPreferenceDialog(custom)
-            false
-        } else {
-            val value = if (choice == "auto") "" else choice
-            clearIfChanged(value)
-            custom.text = value
-            true
-        }
+
+    // Migrate old combinations without resetting a previously remembered manual track.
+    if (old != order.joinToString(",")) prefs.edit().putString(key, order.joinToString(",")).apply()
+    sync()
+    primary.setOnPreferenceChangeListener { _, value ->
+        val first = value.toString()
+        val oldFirst = order.getOrNull(0) ?: auto
+        val oldSecond = order.getOrNull(1) ?: auto
+        save(app.mpvnova.player.rzLanguageSelection(first, if (first == oldSecond) oldFirst else oldSecond))
+        false // Both rows were updated atomically by sync().
     }
-    custom.setOnPreferenceChangeListener { _, newValue ->
-        val value = newValue.toString()
-        clearIfChanged(value)
-        chooser.value = choiceFor(value)
-        true
+    fallback.setOnPreferenceChangeListener { _, value ->
+        save(app.mpvnova.player.rzLanguageSelection(order.getOrNull(0) ?: auto, value.toString()))
+        false
     }
 }
 

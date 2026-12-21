@@ -1,5 +1,6 @@
 package app.mpvnova.player
 
+import android.content.Context
 import android.graphics.Color
 import android.graphics.Typeface
 import java.io.File
@@ -7,7 +8,7 @@ import java.io.File
 private const val SUB_PREVIEW_SHADOW_BLUR_DP = 1.5f
 private const val SUB_PREVIEW_SPACING_EM_FACTOR = 0.04f
 
-internal fun MPVActivity.subtitleStylePreviewSpec(): SubtitleStylePreviewView.Spec = with(subtitleState) {
+internal fun Context.subtitleStylePreviewSpec(state: PlayerSubtitleState): SubtitleStylePreviewView.Spec = with(state) {
     val density = resources.displayMetrics.density
     val bgOpacity = SUBTITLE_OPACITY_PERCENT_STEPS[subStyleBgOpacityIndex]
     val bgOn = bgOpacity > 0
@@ -47,12 +48,12 @@ internal fun MPVActivity.subtitleStylePreviewSpec(): SubtitleStylePreviewView.Sp
         blurRadiusPx = (SUBTITLE_BLUR_STEPS[subStyleBlurIndex] * density).toFloat(),
         letterSpacingEm = letterSpacing,
         typeface = subtitleTypefaceFor(subStyleFontFamily, subStyleBold, subStyleItalic),
-        fontSize = subtitlePreviewNumber(
+        fontSize = subtitlePreviewNumber(state,
             subStyleExtras.fontSize, "sub-font-size", SUBTITLE_EDITOR_DEFAULT_FONT_SIZE,
         ),
         scale = SUB_SCALE_STEPS[subScaleLevel].toFloat(),
-        lineSpacing = subtitlePreviewNumber(subStyleExtras.lineSpacing, "sub-line-spacing", 0),
-        sideMargin = subtitlePreviewNumber(
+        lineSpacing = subtitlePreviewNumber(state, subStyleExtras.lineSpacing, "sub-line-spacing", 0),
+        sideMargin = subtitlePreviewNumber(state,
             subStyleExtras.sideMargin, "sub-margin-x", SUBTITLE_EDITOR_DEFAULT_SIDE_MARGIN,
         ),
         alignment = subStyleExtras.alignment.takeUnless { it == SubtitleJustify.AUTO }
@@ -63,12 +64,12 @@ internal fun MPVActivity.subtitleStylePreviewSpec(): SubtitleStylePreviewView.Sp
     )
 }
 
-private fun MPVActivity.subtitlePreviewNumber(custom: Int?, property: String, default: Int): Float =
+private fun subtitlePreviewNumber(state: PlayerSubtitleState, custom: Int?, property: String, default: Int): Float =
     custom?.toFloat()
-        ?: subtitleState.subStyleSavedDefaults?.get(property)?.toFloatOrNull()?.takeIf { it.isFinite() }
+        ?: state.subStyleSavedDefaults?.get(property)?.toFloatOrNull()?.takeIf { it.isFinite() }
         ?: default.toFloat()
 
-internal fun MPVActivity.subtitleTypefaceFor(
+internal fun Context.subtitleTypefaceFor(
     family: String,
     bold: Boolean = false,
     italic: Boolean = false,

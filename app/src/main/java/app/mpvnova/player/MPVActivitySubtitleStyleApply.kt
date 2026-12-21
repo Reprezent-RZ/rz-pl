@@ -1,5 +1,6 @@
 package app.mpvnova.player
 
+import android.content.SharedPreferences
 import androidx.preference.PreferenceManager.getDefaultSharedPreferences
 
 private val SUB_STYLE_PROPS = listOf(
@@ -142,7 +143,10 @@ private fun MPVActivity.applySubFont() {
     mpvSetPropertyString("sub-font", subtitleState.subStyleFontFamily.ifEmpty { SUBTITLE_FONT_DEFAULT_FAMILY })
 }
 
-internal fun MPVActivity.readSubtitleStyleSettings(values: Map<String, *>) = with(subtitleState) {
+internal fun MPVActivity.readSubtitleStyleSettings(values: Map<String, *>) =
+    subtitleState.readSubtitleAppearance(values)
+
+internal fun PlayerSubtitleState.readSubtitleAppearance(values: Map<String, *>) {
     preserveCompanionSubtitleStyle = values.getBoolean(PREF_PRESERVE_COMPANION_SUBTITLE_STYLE, false)
     subStyleExtras = SubtitleStyleExtras.read(values)
     customSubStyleEnabled = values.getBoolean("custom_sub_style_enabled", false)
@@ -201,9 +205,12 @@ internal fun MPVActivity.writeSubtitleStyleSettingsNow() {
     eventUiHandler.removeCallbacks(writeSubtitleStyleSettingsRunnable)
     if (!subtitleStyleWriteDirty) return
     subtitleStyleWriteDirty = false
-    val state = subtitleState
-    val prefs = getDefaultSharedPreferences(applicationContext)
-    with(prefs.edit()) {
+    subtitleState.writeSubtitleAppearance(getDefaultSharedPreferences(applicationContext).edit()).apply()
+}
+
+internal fun PlayerSubtitleState.writeSubtitleAppearance(editor: SharedPreferences.Editor): SharedPreferences.Editor {
+    val state = this
+    with(editor) {
         putString(SubtitleStyleExtras.PREF_KEY, state.subStyleExtras.normalized().toJson().toString())
         putBoolean("custom_sub_style_enabled", state.customSubStyleEnabled)
         putString("sub_style_text_color", SUBTITLE_COLOR_OPTIONS[state.subStyleTextColorIndex].id)
@@ -225,6 +232,6 @@ internal fun MPVActivity.writeSubtitleStyleSettingsNow() {
         putBoolean("sub_style_override_ass", state.subStyleOverrideAss)
         putBoolean("sub_style_selective_ass", state.subStyleSelectiveAss)
         putBoolean("sub_style_force_all_ass", state.subStyleForceAllAss)
-        apply()
     }
+    return editor
 }

@@ -6,7 +6,7 @@ import android.widget.Button
 import android.widget.LinearLayout
 import app.mpvnova.player.databinding.DialogSubtitleStyleBinding
 
-internal class SubtitleStyleDialog {
+internal class SubtitleStyleDialog(private val standaloneSettings: Boolean = false) {
     enum class Control {
         MASTER,
         IMAGE_SUB_GRAYSCALE,
@@ -123,6 +123,10 @@ internal class SubtitleStyleDialog {
 
     private fun bindControls() {
         val b = binding
+        if (standaloneSettings) {
+            listOf(b.stylePresetMinus, b.stylePresetValue, b.stylePresetPlus, b.styleSaveBtn)
+                .forEach { it.visibility = View.GONE }
+        }
         tabButtons = mapOf(
             SubtitleEditorTab.TEXT to b.styleTextTab,
             SubtitleEditorTab.EDGES to b.styleEdgesTab,
@@ -144,7 +148,12 @@ internal class SubtitleStyleDialog {
         b.stylePresetPlus.setOnClickListener { cyclePreset(1) }
         tabButtons.forEach { (tab, button) -> button.setOnClickListener { select(tab) } }
         b.styleContent.addOnLayoutChangeListener { view, _, _, _, _, _, _, _, _ ->
-            val count = if (view.width / view.resources.displayMetrics.density < 680) 2 else 3
+            val widthDp = view.width / view.resources.displayMetrics.density
+            val count = when {
+                widthDp < 400 -> 1
+                widthDp < 680 -> 2
+                else -> 3
+            }
             if (count != columns) {
                 columns = count
                 view.post { select(selectedTab) }
@@ -182,7 +191,7 @@ internal class SubtitleStyleDialog {
         val editor = SubtitleEditorGrid(container, columns, ::adjust).apply {
             build(
                 tab,
-                listOf(
+                if (standaloneSettings) emptyList() else listOf(
                     R.string.sub_style_add_font to { onAddFont?.invoke() },
                     R.string.sub_style_remove_font to { onRemoveFont?.invoke() },
                     R.string.sub_style_edit_preset to { onEditPreset?.invoke() },

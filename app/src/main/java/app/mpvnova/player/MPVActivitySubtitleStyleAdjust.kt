@@ -4,8 +4,13 @@ internal fun MPVActivity.adjustSubtitleStyle(
     control: SubtitleStyleDialog.Control,
     delta: Int,
 ): SubtitleStyleDialog.State {
-    if (!adjustSubtitleColorControl(control, delta) && !adjustSubtitleToggleControl(control))
-        adjustSubtitleValueControl(control, delta)
+    val oldWidth = subtitleState.subWidthLevel
+    when (control) {
+        SubtitleStyleDialog.Control.SCALE -> adjustSubScale(delta)
+        SubtitleStyleDialog.Control.POSITION -> adjustSubPos(delta)
+        else -> subtitleState.adjustSubtitleEditorControl(control, delta, { subtitleFontChoices() })
+    }
+    if (oldWidth != subtitleState.subWidthLevel) writeSettings()
     applyCustomSubtitleStyle()
     if (control == SubtitleStyleDialog.Control.IMAGE_SUB_GRAYSCALE)
         rebuildSelectedSubtitleTracks()
@@ -33,12 +38,21 @@ internal fun MPVActivity.rebuildSelectedSubtitleTracks() {
         player.secondarySid = secondarySid
 }
 
+internal fun PlayerSubtitleState.adjustSubtitleEditorControl(
+    control: SubtitleStyleDialog.Control,
+    delta: Int,
+    fontChoices: () -> List<SubtitleFontChoice>,
+) {
+    if (!adjustSubtitleColorControl(control, delta) && !adjustSubtitleToggleControl(control))
+        adjustSubtitleValueControl(control, delta, fontChoices)
+}
+
 // Colors and the cycling enums (edge, justify). Returns false for anything else.
-private fun MPVActivity.adjustSubtitleColorControl(
+private fun PlayerSubtitleState.adjustSubtitleColorControl(
     control: SubtitleStyleDialog.Control,
     delta: Int,
 ): Boolean {
-    val state = subtitleState
+    val state = this
     when (control) {
         SubtitleStyleDialog.Control.TEXT_COLOR ->
             state.subStyleTextColorIndex = wrapIndex(state.subStyleTextColorIndex, delta, SUBTITLE_COLOR_OPTIONS.size)
@@ -70,8 +84,8 @@ private fun MPVActivity.adjustSubtitleColorControl(
 }
 
 // Plain on/off toggles, including the mutually-exclusive ASS-override modes. False for the rest.
-private fun MPVActivity.adjustSubtitleToggleControl(control: SubtitleStyleDialog.Control): Boolean {
-    val state = subtitleState
+private fun PlayerSubtitleState.adjustSubtitleToggleControl(control: SubtitleStyleDialog.Control): Boolean {
+    val state = this
     when (control) {
         SubtitleStyleDialog.Control.MASTER -> state.customSubStyleEnabled = !state.customSubStyleEnabled
         SubtitleStyleDialog.Control.IMAGE_SUB_GRAYSCALE -> state.subStyleGrayImageSubs = !state.subStyleGrayImageSubs
@@ -85,11 +99,12 @@ private fun MPVActivity.adjustSubtitleToggleControl(control: SubtitleStyleDialog
     return true
 }
 
-private fun MPVActivity.adjustSubtitleValueControl(
+private fun PlayerSubtitleState.adjustSubtitleValueControl(
     control: SubtitleStyleDialog.Control,
     delta: Int,
+    fontChoices: () -> List<SubtitleFontChoice>,
 ) {
-    val state = subtitleState
+    val state = this
     when (control) {
         SubtitleStyleDialog.Control.TEXT_OPACITY ->
             state.subStyleTextOpacityIndex = clampIndex(
@@ -119,9 +134,9 @@ private fun MPVActivity.adjustSubtitleValueControl(
             )
         SubtitleStyleDialog.Control.SPACING ->
             state.subStyleSpacingIndex = clampIndex(state.subStyleSpacingIndex, delta, SUBTITLE_SPACING_STEPS.size)
-        SubtitleStyleDialog.Control.FONT -> adjustSubtitleFont(delta)
-        SubtitleStyleDialog.Control.SCALE -> adjustSubScale(delta)
-        SubtitleStyleDialog.Control.POSITION -> adjustSubPos(delta)
+        SubtitleStyleDialog.Control.FONT -> adjustSubtitleFont(delta, fontChoices())
+        SubtitleStyleDialog.Control.SCALE -> subScaleLevel = clampIndex(subScaleLevel, delta, SUB_SCALE_STEPS.size)
+        SubtitleStyleDialog.Control.POSITION -> subPosLevel = clampIndex(subPosLevel, delta, SUB_POSITION_STEPS.size)
         else -> adjustSubtitleExtras(control, delta)
     }
 }
@@ -130,8 +145,8 @@ private enum class AssOverrideMode { OVERRIDE, SELECTIVE, FORCE_ALL }
 
 // Toggle one ASS-override mode. The three are mutually exclusive, so turning one on clears the
 // other two; clicking the active mode turns it off (back to "scale").
-private fun MPVActivity.setAssOverrideMode(mode: AssOverrideMode) {
-    val state = subtitleState
+private fun PlayerSubtitleState.setAssOverrideMode(mode: AssOverrideMode) {
+    val state = this
     val turningOn = when (mode) {
         AssOverrideMode.OVERRIDE -> !state.subStyleOverrideAss
         AssOverrideMode.SELECTIVE -> !state.subStyleSelectiveAss
@@ -142,10 +157,9 @@ private fun MPVActivity.setAssOverrideMode(mode: AssOverrideMode) {
     state.subStyleForceAllAss = turningOn && mode == AssOverrideMode.FORCE_ALL
 }
 
-private fun MPVActivity.adjustSubtitleFont(delta: Int) {
-    val choices = subtitleFontChoices()
-    val current = choices.indexOfFirst { it.family == subtitleState.subStyleFontFamily }.coerceAtLeast(0)
-    subtitleState.subStyleFontFamily = choices[wrapIndex(current, delta, choices.size)].family
+private fun PlayerSubtitleState.adjustSubtitleFont(delta: Int, choices: List<SubtitleFontChoice>) {
+    val current = choices.indexOfFirst { it.family == subStyleFontFamily }.coerceAtLeast(0)
+    subStyleFontFamily = choices[wrapIndex(current, delta, choices.size)].family
 }
 
 private fun wrapIndex(current: Int, delta: Int, size: Int): Int = ((current + delta) % size + size) % size

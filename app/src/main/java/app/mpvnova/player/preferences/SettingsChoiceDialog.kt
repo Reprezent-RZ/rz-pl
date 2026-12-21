@@ -83,7 +83,7 @@ private fun showSettingsChoiceDialog(
         val row = inflater.inflate(R.layout.dialog_setting_option_item, binding.choiceRows, false)
         row.findViewById<TextView>(R.id.optionTitleText).apply {
             text = item.title
-            if (!context.rzIsTv()) { maxLines = 3; ellipsize = null }
+            maxLines = 3; ellipsize = null
         }
         val detailView = row.findViewById<TextView>(R.id.optionDetailText)
         if (item.detail.isNullOrEmpty()) detailView.isVisible = false else detailView.text = item.detail

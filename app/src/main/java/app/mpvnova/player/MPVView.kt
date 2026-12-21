@@ -108,7 +108,9 @@ internal class MPVView(context: Context, attrs: AttributeSet) : BaseMPVView(cont
         )
 
         for ((preferenceName, mpvOption, default) in opts) {
-            val preference = sharedPreferences.getString(preferenceName, default)
+            val stored = sharedPreferences.getString(preferenceName, default)
+            val preference = if (mpvOption == "alang" || mpvOption == "slang")
+                rzLanguageOrder(stored.orEmpty()).joinToString(",") else stored
             if (!preference.isNullOrBlank())
                 mpvSetOptionString(mpvOption, preference)
         }

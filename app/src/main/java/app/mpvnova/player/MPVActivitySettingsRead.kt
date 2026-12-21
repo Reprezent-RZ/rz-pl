@@ -222,7 +222,10 @@ internal fun MPVActivity.persistedAudioLevel(
     }
 }
 
-internal fun MPVActivity.readSubFilterSettings(prefs: SharedPreferences) {
+internal fun MPVActivity.readSubFilterSettings(prefs: SharedPreferences) =
+    subtitleState.readSubtitleLayout(prefs)
+
+internal fun PlayerSubtitleState.readSubtitleLayout(prefs: SharedPreferences) {
     val storedScaleVersion = prefs.getInt("sub_scale_steps_version", 1)
     val storedScaleLevel = prefs.getInt("sub_scale_level", DEFAULT_SUB_SCALE_INDEX)
     val migratedScaleLevel = migrateSubScaleLevel(storedScaleLevel, storedScaleVersion)
@@ -232,15 +235,15 @@ internal fun MPVActivity.readSubFilterSettings(prefs: SharedPreferences) {
             .putInt("sub_scale_steps_version", SUB_SCALE_STEPS_VERSION)
             .apply()
     }
-    subtitleState.persistSubFilters = prefs.getBoolean("persist_sub_filters", false)
-    subtitleState.subScaleLevel = migratedScaleLevel
-    subtitleState.subPosLevel = nearestSubPositionIndex(
+    persistSubFilters = prefs.getBoolean("persist_sub_filters", false)
+    subScaleLevel = migratedScaleLevel
+    subPosLevel = nearestSubPositionIndex(
         SUB_POSITION_STEPS, prefs.getInt("sub_pos_pct", DEFAULT_SUB_POSITION_PERCENT)
     )
-    subtitleState.secondaryPosLevel = nearestSubPositionIndex(
+    secondaryPosLevel = nearestSubPositionIndex(
         SUB_POSITION_STEPS, prefs.getInt("secondary_sub_pos_pct", DEFAULT_SECONDARY_SUB_POSITION_PERCENT)
     )
-    subtitleState.subWidthLevel = nearestSubPositionIndex(
+    subWidthLevel = nearestSubPositionIndex(
         SUB_WIDTH_STEPS, prefs.getInt("sub_width_pct", DEFAULT_SUB_WIDTH_PERCENT)
     )
 }

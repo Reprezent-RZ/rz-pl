@@ -52,7 +52,7 @@ internal class SubtitleEditorGrid(
                 chunk.forEach { (label, callback) -> addAction(label, callback, row) }
                 balanceRow(row, chunk.size)
             }
-            addNote(R.string.sub_editor_fonts_note)
+            if (actions.isNotEmpty()) addNote(R.string.sub_editor_fonts_note)
         }
     }
 

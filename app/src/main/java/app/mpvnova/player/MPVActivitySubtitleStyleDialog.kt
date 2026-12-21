@@ -1,5 +1,6 @@
 package app.mpvnova.player
 
+import android.content.Context
 import android.view.LayoutInflater
 import androidx.appcompat.app.AlertDialog
 
@@ -121,9 +122,15 @@ private fun MPVActivity.showRemoveSubtitleFontDialog() {
     showPlayerDialog(dialog)
 }
 
-internal fun MPVActivity.subtitleStyleState(): SubtitleStyleDialog.State = with(subtitleState) {
+internal fun MPVActivity.subtitleStyleState(): SubtitleStyleDialog.State =
+    subtitleStyleEditorState(subtitleState, currentSubtitleStylePresetName())
+
+internal fun Context.subtitleStyleEditorState(
+    state: PlayerSubtitleState,
+    presetName: String = "",
+): SubtitleStyleDialog.State = with(state) {
     val on = customSubStyleEnabled
-    val overrideRows = assOverrideRowStates(on)
+    val overrideRows = state.assOverrideRowStates(on)
     val bgOpacity = SUBTITLE_OPACITY_PERCENT_STEPS[subStyleBgOpacityIndex]
     val bgOn = bgOpacity > 0
     // Outline/edge and background box are mutually exclusive rendering modes.
@@ -177,9 +184,9 @@ internal fun MPVActivity.subtitleStyleState(): SubtitleStyleDialog.State = with(
         selectiveEnabled = overrideRows.selectiveEnabled,
         forceAllOn = subStyleForceAllAss,
         forceAllEnabled = overrideRows.forceAllEnabled,
-        preview = subtitleStylePreviewSpec(),
-        presetName = currentSubtitleStylePresetName(),
-        extraRows = subtitleExtraRows(on, edgeApplies, shadowApplies),
+        preview = subtitleStylePreviewSpec(state),
+        presetName = presetName,
+        extraRows = subtitleExtraRows(state, on, edgeApplies, shadowApplies),
     )
 }
 
@@ -191,10 +198,10 @@ private data class AssOverrideRowStates(
 
 // The three ASS-override rows are mutually exclusive: a row is clickable only when it is the
 // active mode (so it can be toggled off) or no other mode is active.
-private fun MPVActivity.assOverrideRowStates(masterOn: Boolean): AssOverrideRowStates {
-    val o = subtitleState.subStyleOverrideAss
-    val s = subtitleState.subStyleSelectiveAss
-    val f = subtitleState.subStyleForceAllAss
+private fun PlayerSubtitleState.assOverrideRowStates(masterOn: Boolean): AssOverrideRowStates {
+    val o = subStyleOverrideAss
+    val s = subStyleSelectiveAss
+    val f = subStyleForceAllAss
     return AssOverrideRowStates(
         overrideEnabled = masterOn && (o || !(s || f)),
         selectiveEnabled = masterOn && (s || !(o || f)),
@@ -202,14 +209,14 @@ private fun MPVActivity.assOverrideRowStates(masterOn: Boolean): AssOverrideRowS
     )
 }
 
-private fun MPVActivity.colorRow(index: Int, enabled: Boolean): SubtitleStyleDialog.Row {
+private fun colorRow(index: Int, enabled: Boolean): SubtitleStyleDialog.Row {
     val option = SUBTITLE_COLOR_OPTIONS[index]
     return SubtitleStyleDialog.Row(option.label, enabled = enabled, chipRgb = option.rgb)
 }
 
 private fun percentLabel(percent: Int): String = "$percent%"
 
-private fun MPVActivity.edgeLabel(edge: SubtitleEdgeStyle): String = getString(
+private fun Context.edgeLabel(edge: SubtitleEdgeStyle): String = getString(
     when (edge) {
         SubtitleEdgeStyle.OUTLINE -> R.string.sub_style_edge_outline
         SubtitleEdgeStyle.DROP_SHADOW -> R.string.sub_style_edge_shadow
@@ -217,7 +224,7 @@ private fun MPVActivity.edgeLabel(edge: SubtitleEdgeStyle): String = getString(
     }
 )
 
-private fun MPVActivity.justifyLabel(justify: SubtitleJustify): String = getString(
+private fun Context.justifyLabel(justify: SubtitleJustify): String = getString(
     when (justify) {
         SubtitleJustify.AUTO -> R.string.sub_style_justify_auto
         SubtitleJustify.LEFT -> R.string.sub_style_justify_left

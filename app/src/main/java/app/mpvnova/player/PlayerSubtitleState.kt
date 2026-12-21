@@ -151,3 +151,10 @@ internal class PlayerSubtitleState(
         controlsView.removeCallbacks(subtitleControlsPositionRunnable)
     }
 }
+
+internal fun PlayerSubtitleState.writeSubtitleLayout(editor: android.content.SharedPreferences.Editor) = editor
+    .putInt("sub_scale_level", subScaleLevel)
+    .putInt("sub_scale_steps_version", SUB_SCALE_STEPS_VERSION)
+    .putInt("sub_pos_pct", SUB_POSITION_STEPS[subPosLevel])
+    .putInt("secondary_sub_pos_pct", SUB_POSITION_STEPS[secondaryPosLevel])
+    .putInt("sub_width_pct", SUB_WIDTH_STEPS[subWidthLevel])

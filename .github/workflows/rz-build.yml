@@ -36,8 +36,8 @@ jobs:
           export RZ_SIGNING_KEY="$RUNNER_TEMP/rz-player.keystore"
           echo "RZ_SIGNING_KEY=$RZ_SIGNING_KEY" >> "$GITHUB_ENV"
           printf '%s' "$KEY_B64" | base64 -d > "$RZ_SIGNING_KEY"
-      - name: Test aspect defaults and direct geometry
-        run: bash gradlew :app:testDefaultDebugUnitTest --tests app.mpvnova.player.RzAspectPreferencesTest
+      - name: Test aspect defaults, geometry and language priorities
+        run: bash gradlew :app:testDefaultDebugUnitTest --tests app.mpvnova.player.RzAspectPreferencesTest --tests app.mpvnova.player.RzLanguageOrderTest
       - name: Build all Player APKs
         run: bash gradlew :app:assembleDefaultDebug
       - name: Build Installer
@@ -56,7 +56,7 @@ jobs:
             out="release/RZ-Player-2.6-$abi.apk"
             cp "$src" "$out"
             "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --print-certs "$out" | grep -q '54b9c06e96abbd42d54c67cc7cc2c98d2395c75b4eeb55cf33d3d736b8d8edb2'
-            "$ANDROID_HOME/build-tools/37.0.0/aapt" dump badging "$out" | grep -q "versionCode='9800' versionName='2.6-rz'"
+            "$ANDROID_HOME/build-tools/37.0.0/aapt" dump badging "$out" | grep -q "versionCode='9801' versionName='2.6-rz'"
             "$ANDROID_HOME/build-tools/37.0.0/aapt" dump badging "$out" | grep -q "package: name='sk.rz.player.debug'"
           done
           cp installer/build/RZ-Installer.apk release/

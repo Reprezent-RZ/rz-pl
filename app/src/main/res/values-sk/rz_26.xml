@@ -1,8 +1,6 @@
 <resources>
     <string name="rz_default_aspect_title">Predvolený pomer strán</string>
     <string name="rz_aspect_fill">Vyplniť obrazovku</string>
-    <string name="rz_language_order">Preferované poradie jazykov</string>
-    <string name="rz_preferred_language_example">Zadajte ISO kódy jazykov v poradí podľa priority, oddelené čiarkou (napr. slk,ces,eng). Prázdna hodnota znamená automatický výber.</string>
     <string name="rz_sub_track_title">Zapamätať stopu titulkov</string>
     <string name="rz_sub_track_summary">Zapamätá vybranú stopu. Vzhľad sa ukladá vždy.</string>
     <string name="rz_sub_style_summary">Farba, veľkosť, obrys, pozadie a poloha. Automatické uloženie.</string>
@@ -35,14 +33,9 @@
         <item>Vyplniť obrazovku</item>
         <item>Zapamätať posledný použitý</item>
     </string-array>
-    <string-array name="rz_language_names">
-        <item>Automaticky (podľa súboru)</item>
-        <item>Slovenčina → čeština → angličtina</item>
-        <item>Čeština → slovenčina → angličtina</item>
-        <item>Angličtina → slovenčina → čeština</item>
-        <item>Slovenčina</item>
-        <item>Čeština</item>
-        <item>Angličtina</item>
-        <item>Vlastné jazykové kódy</item>
-    </string-array>
+    <string name="rz_language_primary">Preferovaný jazyk 1</string>
+    <string name="rz_language_fallback">Preferovaný jazyk 2</string>
+    <string name="rz_language_automatic">Automaticky</string>
+    <string name="rz_language_no_fallback">Žiadny (automatický výber)</string>
+    <string name="rz_sub_appearance">Vzhľad titulkov</string>
 </resources>

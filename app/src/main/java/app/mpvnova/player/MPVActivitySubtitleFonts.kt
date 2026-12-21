@@ -1,5 +1,6 @@
 package app.mpvnova.player
 
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.OpenableColumns
@@ -34,11 +35,11 @@ internal fun invalidateSubtitleFontChoicesCache() {
     }
 }
 
-internal fun MPVActivity.subtitleFontsDir(): File = File(filesDir, "fonts").apply {
+internal fun Context.subtitleFontsDir(): File = File(filesDir, "fonts").apply {
     if (!isDirectory) mkdirs()
 }
 
-internal fun MPVActivity.subtitleFontEntries(): List<SubtitleFontEntry> {
+internal fun Context.subtitleFontEntries(): List<SubtitleFontEntry> {
     val dir = subtitleFontsDir()
     val dirPath = dir.absolutePath
     val files = dir.listFiles { file ->
@@ -64,7 +65,7 @@ internal fun MPVActivity.subtitleFontEntries(): List<SubtitleFontEntry> {
     return entries
 }
 
-internal fun MPVActivity.subtitleFontChoices(): List<SubtitleFontChoice> {
+internal fun Context.subtitleFontChoices(): List<SubtitleFontChoice> {
     cachedSubtitleFontChoices?.let { return it }
     val discovered = subtitleFontEntries()
         .mapNotNullTo(linkedSetOf()) { it.family?.takeUnless(GENERIC_FONT_FAMILIES::contains) }

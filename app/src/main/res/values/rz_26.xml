@@ -1,8 +1,6 @@
 <resources>
     <string name="rz_default_aspect_title">Default aspect ratio</string>
     <string name="rz_aspect_fill">Fill screen</string>
-    <string name="rz_language_order">Preferred language order</string>
-    <string name="rz_preferred_language_example">Enter ISO language codes in priority order, separated by commas (e.g. slk,ces,eng). Leave blank for automatic selection.</string>
     <string name="rz_sub_track_title">Remember subtitle track</string>
     <string name="rz_sub_track_summary">Remember the selected track. Appearance is always saved.</string>
     <string name="rz_sub_style_summary">Color, size, outline, background and position. Saved automatically.</string>
@@ -35,16 +33,6 @@
         <item>Fill screen</item>
         <item>Remember last used</item>
     </string-array>
-    <string-array name="rz_language_names">
-        <item>Automatic (file default)</item>
-        <item>Slovak → Czech → English</item>
-        <item>Czech → Slovak → English</item>
-        <item>English → Slovak → Czech</item>
-        <item>Slovak</item>
-        <item>Czech</item>
-        <item>English</item>
-        <item>Custom language codes</item>
-    </string-array>
     <string-array name="rz_default_aspect_values" translatable="false">
         <item>-1</item>
         <item>panscan</item>
@@ -55,14 +43,9 @@
         <item>fill</item>
         <item>last</item>
     </string-array>
-    <string-array name="rz_language_values" translatable="false">
-        <item>auto</item>
-        <item>slk,ces,eng</item>
-        <item>ces,slk,eng</item>
-        <item>eng,slk,ces</item>
-        <item>slk</item>
-        <item>ces</item>
-        <item>eng</item>
-        <item>custom</item>
-    </string-array>
+    <string name="rz_language_primary">Preferred language 1</string>
+    <string name="rz_language_fallback">Preferred language 2</string>
+    <string name="rz_language_automatic">Automatic</string>
+    <string name="rz_language_no_fallback">None (automatic fallback)</string>
+    <string name="rz_sub_appearance">Subtitle appearance</string>
 </resources>

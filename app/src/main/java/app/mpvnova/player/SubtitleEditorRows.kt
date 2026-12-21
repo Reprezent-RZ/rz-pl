@@ -1,5 +1,7 @@
 package app.mpvnova.player
 
+import android.content.Context
+import java.util.Locale
 import app.mpvnova.player.SubtitleStyleDialog.Control as C
 
 internal val SUBTITLE_EDITOR_TOGGLES = setOf(
@@ -80,10 +82,11 @@ internal fun SubtitleStyleDialog.State.editorToggle(control: C): Pair<Boolean, B
     else -> false to false
 }
 
-internal fun MPVActivity.subtitleExtraRows(
+internal fun Context.subtitleExtraRows(
+    state: PlayerSubtitleState,
     on: Boolean, edges: Boolean, shadow: Boolean,
 ): Map<C, SubtitleStyleDialog.Row> {
-    val extras = subtitleState.subStyleExtras
+    val extras = state.subStyleExtras
     fun pixels(value: Int?) = value?.let { getString(R.string.sub_editor_pixels, it) }
         ?: getString(R.string.sub_editor_default)
     return mapOf(
@@ -98,10 +101,10 @@ internal fun MPVActivity.subtitleExtraRows(
             SubtitleJustify.RIGHT -> R.string.sub_style_justify_right
         }), on),
         C.OUTLINE_OPACITY to SubtitleStyleDialog.Row(
-            "${extras.outlineOpacity}%", edges && subtitleState.subStyleEdge != SubtitleEdgeStyle.NONE,
+            "${extras.outlineOpacity}%", edges && state.subStyleEdge != SubtitleEdgeStyle.NONE,
         ),
         C.SHADOW_OPACITY to SubtitleStyleDialog.Row("${extras.shadowOpacity}%", shadow),
-        C.SCALE to SubtitleStyleDialog.Row(getSubScaleLabel()),
-        C.POSITION to SubtitleStyleDialog.Row(getSubPosLabel()),
+        C.SCALE to SubtitleStyleDialog.Row(if (state.subScaleLevel == DEFAULT_SUB_SCALE_INDEX) getString(R.string.sub_scale_default) else String.format(Locale.US, "%.2fx", SUB_SCALE_STEPS[state.subScaleLevel])),
+        C.POSITION to SubtitleStyleDialog.Row(if (state.subPosLevel == DEFAULT_SUB_POSITION_INDEX) getString(R.string.sub_pos_default) else "${SUB_POSITION_STEPS[state.subPosLevel]}%"),
     )
 }
