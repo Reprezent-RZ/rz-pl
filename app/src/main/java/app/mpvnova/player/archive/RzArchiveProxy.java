@@ -180,7 +180,10 @@ public final class RzArchiveProxy {
             c.setConnectTimeout(5000);
             c.setReadTimeout(5000);
             c.setRequestProperty("X-RZ-Player-Archive","1");
-            if(c.getResponseCode()!=200)
+            int descriptorStatus=c.getResponseCode();
+            android.util.Log.d("RzArchiveDiag",
+                "Descriptor HTTP: "+descriptorStatus);
+            if(descriptorStatus!=200)
                 throw new IOException("descriptor unavailable");
 
             try(InputStream in=c.getInputStream();

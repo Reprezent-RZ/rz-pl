@@ -171,7 +171,28 @@ class ExternalPlayerActivity : Activity() {
             val generation = ++rzGeneration
             Toast.makeText(this, R.string.rz_archive_preparing, Toast.LENGTH_SHORT).show()
             Thread {
-                val session = runCatching { RzArchiveProxy.prepare(url) }.getOrNull()
+                val session = runCatching {
+                    RzArchiveProxy.prepare(url)
+                }.onFailure { error ->
+                    val allowed = setOf(
+                        "descriptor unavailable",
+                        "invalid descriptor body",
+                        "invalid descriptor",
+                        "invalid archive identity",
+                        "invalid upstream host",
+                        "unsupported archive",
+                        "invalid part",
+                        "invalid parts",
+                        "invalid key",
+                        "HTTPS required"
+                    )
+                    android.util.Log.e(
+                        "RzArchiveDiag",
+                        error.javaClass.simpleName + ": " +
+                        (error.message?.takeIf { it in allowed }
+                            ?: "unclassified error")
+                    )
+                }.getOrNull()
                 MAIN_HANDLER.post {
                     if (generation != rzGeneration || isFinishing || isDestroyed) {
                         session?.close()
