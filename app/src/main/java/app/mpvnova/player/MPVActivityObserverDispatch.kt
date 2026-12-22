@@ -151,8 +151,8 @@ private val DOUBLE_UI_HANDLERS: Map<String, MPVActivity.() -> Unit> = mapOf(
     // time-pos/full is intentionally absent — coalesced via timePosUiRunnable
     // to keep the SW decoder from being preempted by per-frame UI dispatches.
     "duration/full" to { updatePlaybackDuration(psc.duration) },
-    "video-params/aspect" to { updatePiPParams(); refreshRzAspectForVideo() },
-    "video-params/rotate" to { updatePiPParams(); refreshRzAspectForVideo() },
+    "video-params/aspect" to { updatePiPParams() },
+    "video-params/rotate" to { updatePiPParams() },
 )
 
 private val STRING_UI_HANDLERS: Map<String, MPVActivity.() -> Unit> = mapOf(
@@ -161,7 +161,6 @@ private val STRING_UI_HANDLERS: Map<String, MPVActivity.() -> Unit> = mapOf(
     "current-vo" to {
         player.invalidateHi10pH264Cache()
         updateDecoderButton()
-        refreshRzAspectForVideo()
     },
 )
 

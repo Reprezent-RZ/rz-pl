@@ -2,15 +2,18 @@ package app.mpvnova.player
 
 import app.mpvnova.player.databinding.DialogOptionItemBinding
 import app.mpvnova.player.databinding.DialogVideoProcessingBinding
-import app.mpvnova.player.databinding.DialogSettingToggleItemBinding
 import androidx.appcompat.app.AlertDialog
 import androidx.core.view.isVisible
-import androidx.preference.PreferenceManager.getDefaultSharedPreferences
+import kotlin.math.abs
+
+// mpv reports aspect overrides as floats, so a value is "selected" when it lands
+// within this tolerance of an array entry (enough to tell 16:9 from 16:10/4:3).
+private const val ASPECT_RATIO_MATCH_TOLERANCE = 0.01
 
 internal fun MPVActivity.openAspectMenu(restoreState: StateRestoreCallback): Boolean {
     val ratios = resources.getStringArray(R.array.aspect_ratios) + "fill"
     val names = resources.getStringArray(R.array.aspect_ratio_names) + getString(R.string.rz_aspect_fill)
-    val currentRatio = rzAspectChoice
+    val currentRatio = currentAspectRatioChoice()
     val binding = DialogVideoProcessingBinding.inflate(layoutInflater)
     lateinit var dialog: AlertDialog
     binding.videoProcessingEyebrow.setText(R.string.drawer_section_video)
@@ -31,26 +34,10 @@ internal fun MPVActivity.openAspectMenu(restoreState: StateRestoreCallback): Boo
         if (isSelected) selectedRow = itemBinding.root
         itemBinding.root.setOnClickListener {
             applyAspectRatioChoice(ratios[index])
-            saveSeriesAspectRatio(ratios[index])
             dialog.dismiss()
         }
         binding.videoProcessingRows.addView(itemBinding.root)
     }
-    val toggle = DialogSettingToggleItemBinding.inflate(layoutInflater, binding.videoProcessingRows, false)
-    val prefs = getDefaultSharedPreferences(applicationContext)
-    toggle.optionToggleTitle.setText(R.string.aspect_ratio_remember_series)
-    toggle.optionToggleDetail.isVisible = false
-    toggle.optionToggle.isChecked = prefs.getBoolean(PREF_SERIES_ASPECT_RATIO, false)
-    toggle.root.setOnClickListener {
-        val enabled = !toggle.optionToggle.isChecked
-        toggle.optionToggle.isChecked = enabled
-        prefs.edit().putBoolean(PREF_SERIES_ASPECT_RATIO, enabled).apply()
-        if (enabled) {
-            saveSeriesAspectRatio(currentRatio)
-            applyAspectRatioChoice(currentRatio)
-        }
-    }
-    binding.videoProcessingRows.addView(toggle.root)
     handleInsetsAsPadding(binding.root)
     dialog = with(AlertDialog.Builder(this)) {
         setView(binding.root)
@@ -63,60 +50,71 @@ internal fun MPVActivity.openAspectMenu(restoreState: StateRestoreCallback): Boo
     return false
 }
 
-internal fun MPVActivity.applyAspectRatioChoice(ratio: String) {
-    if (ratio !in RZ_ASPECT_CHOICES) return
-    rzAspectChoice = ratio
-    rzAspectAppliedVo = null
-    refreshRzAspectForVideo()
+// TEST B: 2.5 manual aspect path only. No automatic restore or subtitle overlay.
+private val rzDirectChoices = java.util.WeakHashMap<MPVActivity, String>()
+
+private fun MPVActivity.currentAspectRatioChoice(): String {
+    if (mpvGetPropertyString("current-vo") == "mediacodec_embed")
+        return rzDirectChoices[this] ?: "-1"
+    if (mpvGetPropertyString("keepaspect") == "no") return "fill"
+
+    val panscan = mpvGetPropertyDouble("panscan") ?: 0.0
+    if (panscan > 0.0)
+        return "panscan"
+    val override = mpvGetPropertyDouble("video-aspect-override") ?: -1.0
+    val ratios = resources.getStringArray(R.array.aspect_ratios)
+    return ratios.firstOrNull { entry ->
+        val value = aspectRatioEntryValue(entry)
+        value != null && override > 0.0 && abs(value - override) < ASPECT_RATIO_MATCH_TOLERANCE
+    } ?: "-1"
 }
 
-internal fun MPVActivity.resetRzAspectForNewFile() {
-    rzAspectAppliedVo = null
-    player.scaleX = 1f
-    player.scaleY = 1f
-    rzSubtitleOverlay.stop()
-}
-
-internal fun MPVActivity.refreshRzAspectForVideo() {
-    if (!playbackSession.initialFileLoadApplied || !skipSegments.playbackReady ||
-        activityIsDestroying || playbackSession.playbackEnded) return
-    val vo = mpvGetPropertyString("current-vo")?.takeIf { it.isNotBlank() && it != "null" } ?: return
-    val surface = player
-    if (surface.width <= 0 || surface.height <= 0) return
-    val source = mpvGetPropertyDouble("video-dec-params/aspect")
-        ?: mpvGetPropertyDouble("video-params/aspect") ?: return
-    if (!source.isFinite() || source <= 0.0) return
-
-    if (vo == "mediacodec_embed") {
-        // Use the same SurfaceView scaling calculation as the proven 2.5
-        // manual zoom. Never issue file-local VO/keepaspect changes to a
-        // direct renderer. Calculate again whenever geometry changes.
-        val scale = rzDirectAspectScale(rzAspectChoice, source, surface.width, surface.height)
-        if (surface.scaleX != scale.first) surface.scaleX = scale.first
-        if (surface.scaleY != scale.second) surface.scaleY = scale.second
-        rzAspectAppliedVo = vo
-        android.util.Log.d("RzAspect", "direct mode=$rzAspectChoice source=$source screen=${surface.width}x${surface.height} scale=$scale")
-    } else {
-        surface.scaleX = 1f
-        surface.scaleY = 1f
-        if (rzAspectAppliedVo != vo) {
-            rzAspectAppliedVo = vo
-            val ratio = rzAspectChoice
-            val keep = if (ratio == "fill") "no" else "yes"
-            if (mpvGetPropertyString("keepaspect") != keep)
-                mpvSetPropertyString("keepaspect", keep)
-            // Apply after the VO and first decoded frame exist, just like
-            // the 2.5 manual path. Avoid redundant property changes.
-            aspectRatioMpvOptions(if (ratio == "fill") RZ_ASPECT_ORIGINAL else ratio)
-                .forEach { (name, value) ->
-                    val existing = mpvGetPropertyString(name)
-                    if (existing != value && (name != "panscan" ||
-                        existing?.toDoubleOrNull() != value.toDoubleOrNull()))
-                        mpvSetPropertyString(name, value)
-                }
-        }
+private fun aspectRatioEntryValue(entry: String): Double? {
+    if (entry.contains(':')) {
+        val parts = entry.split(':')
+        val width = parts.getOrNull(0)?.toDoubleOrNull()
+        val height = parts.getOrNull(1)?.toDoubleOrNull()
+        return if (width != null && height != null && height != 0.0) width / height else null
     }
-    rzSubtitleOverlay.stop()
+    return entry.toDoubleOrNull()
+}
+
+private fun MPVActivity.applyAspectRatioChoice(ratio: String) {
+    val surface = findViewById<android.view.SurfaceView>(R.id.player)
+    val direct = mpvGetPropertyString("current-vo") == "mediacodec_embed"
+    if (surface != null && direct) {
+        rzDirectChoices[this] = ratio
+        mpvSetPropertyString("video-aspect-override", "no")
+        mpvSetPropertyString("panscan", "0")
+        val w = surface.width
+        val h = surface.height
+        val source = mpvGetPropertyDouble("video-dec-params/aspect")
+            ?: mpvGetPropertyDouble("video-params/aspect") ?: 0.0
+        if (w > 0 && h > 0 && source.isFinite() && source > 0.0) {
+            val screen = w.toDouble() / h
+            val target = aspectRatioEntryValue(ratio)?.takeIf { it.isFinite() && it > 0.0 } ?: source
+            val fit = target / screen
+            val zoom = ratio == "panscan"
+            surface.scaleX = (if (ratio == "fill") 1.0 else if (zoom) maxOf(1.0, fit) else minOf(1.0, fit)).toFloat()
+            surface.scaleY = (if (ratio == "fill") 1.0 else if (zoom) maxOf(1.0, 1.0 / fit) else minOf(1.0, 1.0 / fit)).toFloat()
+            android.util.Log.i("RzAspect", "TEST B manual ratio=$ratio source=$source screen=$screen scale=" + surface.scaleX + "," + surface.scaleY)
+        } else {
+            surface.scaleX = 1f
+            surface.scaleY = 1f
+        }
+        return
+    }
+    rzDirectChoices.remove(this)
+    surface?.scaleX = 1f
+    surface?.scaleY = 1f
+    mpvSetPropertyString("keepaspect", if (ratio == "fill") "no" else "yes")
+    if (ratio == "fill") {
+        mpvSetPropertyString("video-aspect-override", "no")
+        mpvSetPropertyString("panscan", "0")
+        return
+    }
+
+    aspectRatioMpvOptions(ratio).forEach { (name, value) -> mpvSetPropertyString(name, value) }
 }
 
 private fun aspectRatioDialogLayout(): PlayerDialogLayout {
@@ -130,10 +128,11 @@ private fun aspectRatioDialogLayout(): PlayerDialogLayout {
 
 
 internal fun MPVActivity.cycleRzAspectRatio(): String {
-    val next = nextRzAspect(rzAspectChoice)
+    val modes = listOf("-1", "panscan", "16:9", "4:3", "fill")
+    val current = modes.indexOf(currentAspectRatioChoice())
+    val next = modes[(current + 1) % modes.size]
 
     applyAspectRatioChoice(next)
-    saveSeriesAspectRatio(next)
 
     return next
 }

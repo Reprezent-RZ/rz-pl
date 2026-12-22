@@ -37,7 +37,6 @@ private fun MPVActivity.handleMpvPlaybackRestart() {
     }
     // First frame from the rebuilt decoder — flush A/V/subs via tiny seek, then unpause.
     decoderFallback.onPlaybackRestart(eventUiHandler)
-    eventUiHandler.post { refreshRzAspectForVideo() }
 }
 
 private fun MPVActivity.handleMpvEndFile() {
@@ -81,9 +80,9 @@ private fun MPVActivity.handleMpvStartFile() {
     val restoreDecoderAfterFailure = decoderFallback.onStartFile(path, eventUiHandler, player)
     resetChapterCache()
     skipSegments.playbackReady = false
+    android.util.Log.i("RzAspect", "TEST B: automatic aspect restore and direct subtitle overlay disabled")
     psc.update("demuxer-cache-time")
     eventUiHandler.post {
-        resetRzAspectForNewFile()
         updatePlaybackBuffer()
         closeOpenSubtitlesSearch(restorePlayback = false)
         releaseOpenSubtitlesPlaybackFiles()
@@ -182,7 +181,6 @@ private const val OSD_STATS_PREWARM_ASS =
 
 internal fun MPVActivity.handleMpvOnLoadedHook() = synchronized(playbackSession.fileReplacementLock) {
     if (playbackSession.suppressEndFileFinishForReplace) return@synchronized
-    applySeriesAspectRatio()
     applySeriesSubDelay()
     applyRememberedVerticalScale()
     refreshAudioFiltersAfterFileLoad()
@@ -222,7 +220,6 @@ private fun MPVActivity.handleMpvFileLoaded() {
     }
     applyFireTvVideoEdgeCropIfNeeded()
     if (!playbackSession.prePlaybackSetupApplied) {
-        applySeriesAspectRatio()
         applySeriesSubDelay()
         applyRememberedVerticalScale()
     }
@@ -240,7 +237,6 @@ private fun MPVActivity.handleMpvFileLoaded() {
     eventUiHandler.post {
         if (activityIsDestroying || !playbackSession.initialFileLoadApplied || playbackSession.playbackEnded)
             return@post
-        refreshRzAspectForVideo()
         applyBluetoothAudioDelayForRoute()
         updateSubtitleControlsPosition()
         refreshCompanionSubtitleStyle()

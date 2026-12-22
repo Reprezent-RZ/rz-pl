@@ -61,10 +61,6 @@ internal fun MPVActivity.bindClickListeners() = with(binding) {
         aspectNotice.postDelayed(hideAspectNotice, 1000L)
     }
 
-    this@bindClickListeners.player.addOnLayoutChangeListener { _, l, t, r, b, ol, ot, oldRight, ob ->
-        if (r - l != oldRight - ol || b - t != ob - ot) refreshRzAspectForVideo()
-    }
-
     cycleDecoderBtn.setOnClickListener { pickDecoder() }
     videoFiltersBtn.setOnClickListener { pickVideoFilterPreset() }
     verticalScaleBtn.setOnClickListener { showVerticalScaleDialog() }
