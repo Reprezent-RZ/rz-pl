@@ -152,7 +152,7 @@ private val DOUBLE_UI_HANDLERS: Map<String, MPVActivity.() -> Unit> = mapOf(
     // to keep the SW decoder from being preempted by per-frame UI dispatches.
     "duration/full" to { updatePlaybackDuration(psc.duration) },
     "video-params/aspect" to { updatePiPParams(); refreshRzAspectForVideo() },
-    "video-params/rotate" to { updatePiPParams() },
+    "video-params/rotate" to { updatePiPParams(); refreshRzAspectForVideo() },
 )
 
 private val STRING_UI_HANDLERS: Map<String, MPVActivity.() -> Unit> = mapOf(

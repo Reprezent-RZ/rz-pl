@@ -37,6 +37,7 @@ private fun MPVActivity.handleMpvPlaybackRestart() {
     }
     // First frame from the rebuilt decoder — flush A/V/subs via tiny seek, then unpause.
     decoderFallback.onPlaybackRestart(eventUiHandler)
+    eventUiHandler.post { refreshRzAspectForVideo() }
 }
 
 private fun MPVActivity.handleMpvEndFile() {
@@ -82,6 +83,7 @@ private fun MPVActivity.handleMpvStartFile() {
     skipSegments.playbackReady = false
     psc.update("demuxer-cache-time")
     eventUiHandler.post {
+        resetRzAspectForNewFile()
         updatePlaybackBuffer()
         closeOpenSubtitlesSearch(restorePlayback = false)
         releaseOpenSubtitlesPlaybackFiles()
@@ -238,7 +240,7 @@ private fun MPVActivity.handleMpvFileLoaded() {
     eventUiHandler.post {
         if (activityIsDestroying || !playbackSession.initialFileLoadApplied || playbackSession.playbackEnded)
             return@post
-        applyAspectRatioChoice(rzAspectChoice)
+        refreshRzAspectForVideo()
         applyBluetoothAudioDelayForRoute()
         updateSubtitleControlsPosition()
         refreshCompanionSubtitleStyle()

@@ -66,33 +66,57 @@ internal fun MPVActivity.openAspectMenu(restoreState: StateRestoreCallback): Boo
 internal fun MPVActivity.applyAspectRatioChoice(ratio: String) {
     if (ratio !in RZ_ASPECT_CHOICES) return
     rzAspectChoice = ratio
-    val vo = mpvGetPropertyString("current-vo")
-    rzAspectAppliedVo = vo
-    // Keep the 2.5 direct SurfaceView path; don't use mpv zoom on embedded MediaCodec.
-    if (vo == "mediacodec_embed") {
-        applyFileAspectRatio(RZ_ASPECT_ORIGINAL)
-    } else {
-        applyFileAspectRatio(ratio)
-    }
-    updateRzAspectSurface()
+    rzAspectAppliedVo = null
+    refreshRzAspectForVideo()
 }
 
-internal fun MPVActivity.updateRzAspectSurface() {
-    val surface = findViewById<android.view.SurfaceView>(R.id.player) ?: return
-    val scale = if (mpvGetPropertyString("current-vo") == "mediacodec_embed") {
-        val source = mpvGetPropertyDouble("video-dec-params/aspect")
-            ?: mpvGetPropertyDouble("video-params/aspect") ?: 0.0
-        rzDirectAspectScale(rzAspectChoice, source, surface.width, surface.height)
-    } else 1f to 1f
-    if (surface.scaleX != scale.first) surface.scaleX = scale.first
-    if (surface.scaleY != scale.second) surface.scaleY = scale.second
+internal fun MPVActivity.resetRzAspectForNewFile() {
+    rzAspectAppliedVo = null
+    player.scaleX = 1f
+    player.scaleY = 1f
+    rzSubtitleOverlay.stop()
 }
 
 internal fun MPVActivity.refreshRzAspectForVideo() {
-    if (!playbackSession.initialFileLoadApplied || activityIsDestroying || playbackSession.playbackEnded) return
-    val vo = mpvGetPropertyString("current-vo")
-    if (vo != rzAspectAppliedVo) applyAspectRatioChoice(rzAspectChoice)
-    else updateRzAspectSurface()
+    if (!playbackSession.initialFileLoadApplied || !skipSegments.playbackReady ||
+        activityIsDestroying || playbackSession.playbackEnded) return
+    val vo = mpvGetPropertyString("current-vo")?.takeIf { it.isNotBlank() && it != "null" } ?: return
+    val surface = player
+    if (surface.width <= 0 || surface.height <= 0) return
+    val source = mpvGetPropertyDouble("video-dec-params/aspect")
+        ?: mpvGetPropertyDouble("video-params/aspect") ?: return
+    if (!source.isFinite() || source <= 0.0) return
+
+    if (vo == "mediacodec_embed") {
+        // Use the same SurfaceView scaling calculation as the proven 2.5
+        // manual zoom. Never issue file-local VO/keepaspect changes to a
+        // direct renderer. Calculate again whenever geometry changes.
+        val scale = rzDirectAspectScale(rzAspectChoice, source, surface.width, surface.height)
+        if (surface.scaleX != scale.first) surface.scaleX = scale.first
+        if (surface.scaleY != scale.second) surface.scaleY = scale.second
+        rzAspectAppliedVo = vo
+        android.util.Log.d("RzAspect", "direct mode=$rzAspectChoice source=$source screen=${surface.width}x${surface.height} scale=$scale")
+    } else {
+        surface.scaleX = 1f
+        surface.scaleY = 1f
+        if (rzAspectAppliedVo != vo) {
+            rzAspectAppliedVo = vo
+            val ratio = rzAspectChoice
+            val keep = if (ratio == "fill") "no" else "yes"
+            if (mpvGetPropertyString("keepaspect") != keep)
+                mpvSetPropertyString("keepaspect", keep)
+            // Apply after the VO and first decoded frame exist, just like
+            // the 2.5 manual path. Avoid redundant property changes.
+            aspectRatioMpvOptions(if (ratio == "fill") RZ_ASPECT_ORIGINAL else ratio)
+                .forEach { (name, value) ->
+                    val existing = mpvGetPropertyString(name)
+                    if (existing != value && (name != "panscan" ||
+                        existing?.toDoubleOrNull() != value.toDoubleOrNull()))
+                        mpvSetPropertyString(name, value)
+                }
+        }
+    }
+    rzSubtitleOverlay.refresh(vo)
 }
 
 private fun aspectRatioDialogLayout(): PlayerDialogLayout {

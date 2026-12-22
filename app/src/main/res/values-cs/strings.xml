@@ -139,7 +139,7 @@
     <string name="aspect_ratio">Poměr stran</string>
     <string name="aspect_ratio_remember_series">Vzpomeňte si na sérii</string>
     <string name="audio_delay">Posun zvuku</string>
-    <string name="sub_delay">Subtitle delay / autosync</string>
+    <string name="sub_delay">Zpoždění titulků / automatická synchronizace</string>
     <string name="notice_show_all_files">Zobrazení všech souborů</string>
     <string name="uri_invalid_protocol">Neplatný protokol</string>
     <string name="open_external_audio">Otevřít externí audiozáznam</string>

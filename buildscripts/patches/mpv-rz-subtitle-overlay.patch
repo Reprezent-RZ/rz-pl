@@ -1,0 +1,147 @@
+--- a/player/command.c
++++ b/player/command.c
+@@ -32,6 +32,7 @@
+ #include <subrandr/subrandr.h>
+ #endif
+ #include <libavutil/avstring.h>
++#include <libavutil/base64.h>
+ #include <libavutil/common.h>
+ #include <libavutil/timecode.h>
+ 
+@@ -59,6 +60,8 @@
+ #include "common/playlist.h"
+ #include "sub/dec_sub.h"
+ #include "sub/osd.h"
++#include "sub/draw_bmp.h"
++#include "video/mp_image.h"
+ #include "sub/sd.h"
+ #include "options/m_option.h"
+ #include "options/m_property.h"
+@@ -127,6 +130,9 @@
+     int hwdec_osd_mode;
+ 
+     double cached_window_scale;
++
++    // RZ: separate, subtitle-only overlay cache. Owned by this playback core.
++    struct mp_draw_sub_cache *rz_sub_overlay;
+ };
+ 
+ static const struct m_option script_props_type = {
+@@ -3506,6 +3512,109 @@
+     return M_PROPERTY_NOT_IMPLEMENTED;
+ }
+ 
++// RZ test: render subtitles with the existing ASS/bitmap decoders, without
++// touching the hardware video surface or opening a second demuxer.
++// The app supplies the overlay viewport + last seen change ID. Only changed
++// pixels (a cropped, premultiplied RGBA image) cross the public string API.
++// This is intentionally opt-in and only available for mediacodec_embed.
++static int mp_property_rz_subtitle_frame(void *ctx, struct m_property *prop,
++                                        int action, void *arg)
++{
++    MPContext *mpctx = ctx;
++    int w = 0, h = 0, mx = 0, my = 0, consumed = 0;
++    int64_t previous = -1;
++
++    if (action == M_PROPERTY_KEY_ACTION) {
++        struct m_property_action_arg *ka = arg;
++        if (sscanf(ka->key, "%dx%d,%d,%d,%" SCNd64 "%n",
++                   &w, &h, &mx, &my, &previous, &consumed) != 5 ||
++            ka->key[consumed] != '\0')
++            return M_PROPERTY_UNKNOWN;
++        action = ka->action;
++        arg = ka->arg;
++    }
++    if (action == M_PROPERTY_GET_TYPE) {
++        *(struct m_option *)arg = (struct m_option){.type = CONF_TYPE_STRING};
++        return M_PROPERTY_OK;
++    }
++    if (action != M_PROPERTY_GET)
++        return M_PROPERTY_NOT_IMPLEMENTED;
++    if (w < 16 || h < 16 || w > 1280 || h > 1280 ||
++        w * h > 1280 * 720 || mx < -2 * w || mx >= w / 2 ||
++        my < -2 * h || my >= h / 2)
++        return M_PROPERTY_UNAVAILABLE;
++    if (!mpctx->video_out ||
++        strcmp(mpctx->video_out->driver->name, "mediacodec_embed") ||
++        mpctx->playback_pts == MP_NOPTS_VALUE)
++        return M_PROPERTY_UNAVAILABLE;
++
++    struct mp_osd_res res = {
++        .w = w, .h = h, .ml = mx, .mr = mx, .mt = my, .mb = my,
++        .display_par = 1.0,
++    };
++    struct sub_bitmap_list *list =
++        osd_render(mpctx->osd, res, mpctx->playback_pts, OSD_DRAW_SUB_ONLY,
++                   mp_draw_sub_formats);
++    int64_t id = list->change_id;
++    if (id == previous) {
++        talloc_free(list);
++        *(char **)arg = talloc_strdup(NULL, "same");
++        return M_PROPERTY_OK;
++    }
++    if (!list->num_items) {
++        talloc_free(list);
++        *(char **)arg = talloc_asprintf(NULL, "%" PRId64 ":0:0:0:0:", id);
++        return M_PROPERTY_OK;
++    }
++
++    struct command_ctx *cmd = mpctx->command_ctx;
++    if (!cmd->rz_sub_overlay)
++        cmd->rz_sub_overlay = mp_draw_sub_alloc(cmd, mpctx->global);
++    struct mp_rect active[1], modified[1];
++    int num_active = 0, num_modified = 0;
++    struct mp_image *img = mp_draw_sub_overlay(cmd->rz_sub_overlay, list,
++        active, 1, &num_active, modified, 1, &num_modified);
++    talloc_free(list);
++    if (!img)
++        return M_PROPERTY_UNAVAILABLE;
++    if (!num_active) {
++        *(char **)arg = talloc_asprintf(NULL, "%" PRId64 ":0:0:0:0:", id);
++        return M_PROPERTY_OK;
++    }
++    int x0 = MPMAX(0, active[0].x0), y0 = MPMAX(0, active[0].y0);
++    int x1 = MPMIN(w, active[0].x1), y1 = MPMIN(h, active[0].y1);
++    int bw = x1 - x0, bh = y1 - y0;
++    if (bw <= 0 || bh <= 0) {
++        *(char **)arg = talloc_asprintf(NULL, "%" PRId64 ":0:0:0:0:", id);
++        return M_PROPERTY_OK;
++    }
++
++    int size = bw * bh * 4;
++    uint8_t *rgba = talloc_array(NULL, uint8_t, size);
++    for (int y = 0; y < bh; y++) {
++        const uint8_t *src = img->planes[0] + (y + y0) * img->stride[0] + x0 * 4;
++        uint8_t *dst = rgba + y * bw * 4;
++        for (int x = 0; x < bw; x++, src += 4, dst += 4) {
++            // mp_draw_sub_overlay produces premultiplied BGRA.
++            // Android Bitmap ARGB_8888 raw pixel memory is RGBA.
++            dst[0] = src[2]; dst[1] = src[1];
++            dst[2] = src[0]; dst[3] = src[3];
++        }
++    }
++    int encoded_size = AV_BASE64_SIZE(size);
++    char *encoded = talloc_array(NULL, char, encoded_size);
++    char *ok = av_base64_encode(encoded, encoded_size, rgba, size);
++    talloc_free(rgba);
++    if (!ok) {
++        talloc_free(encoded);
++        return M_PROPERTY_UNAVAILABLE;
++    }
++    *(char **)arg = talloc_asprintf(NULL, "%" PRId64 ":%d:%d:%d:%d:%s",
++                                   id, x0, y0, bw, bh, encoded);
++    talloc_free(encoded);
++    return M_PROPERTY_OK;
++}
++
+ static int mp_property_sub_text(void *ctx, struct m_property *prop,
+                                 int action, void *arg)
+ {
+@@ -4860,6 +4969,7 @@
+     {"secondary-sub-pos", mp_property_sub_pos,
+         .priv = (void *)&(const int){1}},
+     {"sub-ass-extradata", mp_property_sub_ass_extradata},
++    {"rz-subtitle-frame", mp_property_rz_subtitle_frame},
+     {"sub-text", mp_property_sub_text,
+         .priv = (void *)&(const int[]){0, SD_TEXT_TYPE_PLAIN}},
+     {"secondary-sub-text", mp_property_sub_text,

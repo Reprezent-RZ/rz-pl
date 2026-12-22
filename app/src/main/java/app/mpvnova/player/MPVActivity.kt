@@ -229,6 +229,7 @@ open class MPVActivity : AppCompatActivity() {
     internal var currentAspectSeriesKey: String? = null
     @Volatile internal var rzAspectChoice = RZ_ASPECT_ORIGINAL
     internal var rzAspectAppliedVo: String? = null
+    internal val rzSubtitleOverlay by lazy { RzSubtitleOverlay(this) }
     internal var currentSubDelaySeriesKey: String? = null
     internal val tmdbTitleController by lazy { TmdbTitleController(this) { updatePlayerTitleOverlay() } }
     internal var playerTitleStyle = PlayerTitleStyle.DEFAULT
@@ -301,6 +302,7 @@ open class MPVActivity : AppCompatActivity() {
     override fun onDestroy() {
         Log.v(MPV_ACTIVITY_TAG, "Exiting.")
         activityIsDestroying = true
+        rzSubtitleOverlay.stop()
         activityIsForeground = false
         player.removeObserver(mpvEventObserver)
         removeMpvLogObserver(mpvLogObserver)
@@ -369,6 +371,7 @@ open class MPVActivity : AppCompatActivity() {
         updateMediaSessionNow()
 
         activityIsForeground = false
+        rzSubtitleOverlay.stop()
         cancelTrackListUiRefresh()
         cancelSkipButtonAutoHide()
         decoderFallback.onPause(eventUiHandler, resumePlayback = shouldBackground && !isFinishing) {

@@ -139,7 +139,7 @@
     <string name="aspect_ratio">Pomer Aspektov</string>
     <string name="aspect_ratio_remember_series">Zapamätať si každý rad</string>
     <string name="audio_delay">Posun zvuku</string>
-    <string name="sub_delay">Preklad: dusanho</string>
+    <string name="sub_delay">Oneskorenie titulkov / automatická synchronizácia</string>
     <string name="notice_show_all_files">Zobrazovanie všetkých súborov</string>
     <string name="uri_invalid_protocol">Neplatný protokol</string>
     <string name="open_external_audio">Otvoriť externý zvuk...</string>

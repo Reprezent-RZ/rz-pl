@@ -28,19 +28,8 @@ internal fun MPVActivity.applySeriesAspectRatio() {
         prefs.getStringIfTyped(PREF_RZ_LAST_ASPECT),
         stored,
     )
-    // Set file-local options on the mpv hook thread, before the first frame.
-    // SurfaceView transforms are applied separately on the UI thread after FILE_LOADED.
-    applyFileAspectRatio(
-        if (mpvGetPropertyString("current-vo") == "mediacodec_embed") RZ_ASPECT_ORIGINAL else rzAspectChoice
-    )
-}
-
-internal fun applyFileAspectRatio(ratio: String) {
-    // File-local options avoid leaking an override into another file.
-    mpvSetPropertyString("file-local-options/keepaspect", if (ratio == "fill") "no" else "yes")
-    aspectRatioMpvOptions(if (ratio == "fill") RZ_ASPECT_ORIGINAL else ratio).forEach { (name, value) ->
-        mpvSetPropertyString("file-local-options/$name", value)
-    }
+    // Resolve only the saved mode here. The actual renderer and video geometry
+    // are not reliable in on_loaded. Apply after the first playback restart.
 }
 
 internal fun aspectRatioMpvOptions(ratio: String): Map<String, String> = buildMap {
