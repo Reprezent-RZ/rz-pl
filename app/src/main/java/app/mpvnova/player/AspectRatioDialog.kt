@@ -88,6 +88,10 @@ internal fun MPVActivity.refreshRzAspectForVideo() {
     if (!source.isFinite() || source <= 0.0) return
 
     if (vo == "mediacodec_embed") {
+        if (rzAspectAppliedVo != vo) {
+            mpvSetPropertyString("video-aspect-override", "no")
+            mpvSetPropertyString("panscan", "0")
+        }
         // Use the same SurfaceView scaling calculation as the proven 2.5
         // manual zoom. Never issue file-local VO/keepaspect changes to a
         // direct renderer. Calculate again whenever geometry changes.
