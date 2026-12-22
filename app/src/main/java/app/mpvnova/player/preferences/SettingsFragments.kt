@@ -68,6 +68,7 @@ abstract class StyledPreferenceFragment(
         setPreferencesFromResource(preferencesRes, rootKey)
         styleCategoryHeaders()
         onPreferencesLoaded()
+        preferenceScreen?.let { app.mpvnova.player.applyRzSettingsLevel(it, requireContext(), preferencesRes) }
     }
 
     override fun onCreateLayoutManager(): RecyclerView.LayoutManager =

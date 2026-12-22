@@ -16,6 +16,13 @@ internal fun MPVActivity.decoderRawItems(currentMode: String): MutableList<Pair<
     items.add(decoderItem(MPVView.DECODER_MODE_SHIELD_H10P, currentMode))
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
         items.add(1, decoderItem(MPVView.DECODER_MODE_HW_PLUS, currentMode))
+    val level = rzSettingsLevel(this)
+    if (level != RzSettingsLevel.ADVANCED) {
+        val hidden = if (level == RzSettingsLevel.BASIC)
+            setOf(MPVView.DECODER_MODE_GNEXT, MPVView.DECODER_MODE_GNEXT_DIRECT, MPVView.DECODER_MODE_SHIELD_H10P)
+        else setOf(MPVView.DECODER_MODE_GNEXT_DIRECT, MPVView.DECODER_MODE_SHIELD_H10P)
+        items.removeAll { it.second in hidden && it.second != currentMode }
+    }
     return items
 }
 

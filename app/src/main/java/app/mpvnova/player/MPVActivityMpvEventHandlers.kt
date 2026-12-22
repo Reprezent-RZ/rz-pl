@@ -38,6 +38,7 @@ private fun MPVActivity.handleMpvPlaybackRestart() {
     }
     // First frame from the rebuilt decoder — flush A/V/subs via tiny seek, then unpause.
     decoderFallback.onPlaybackRestart(eventUiHandler)
+    eventUiHandler.post { rzDirectSubtitles.refresh() }
 }
 
 private fun MPVActivity.handleMpvEndFile() {
@@ -84,6 +85,7 @@ private fun MPVActivity.handleMpvStartFile() {
     rzAspectRestoreGeneration++
     psc.update("demuxer-cache-time")
     eventUiHandler.post {
+        rzDirectSubtitles.stop()
         updatePlaybackBuffer()
         closeOpenSubtitlesSearch(restorePlayback = false)
         releaseOpenSubtitlesPlaybackFiles()
@@ -239,6 +241,7 @@ private fun MPVActivity.handleMpvFileLoaded() {
     recordRecentHistoryOnFileLoaded(resumedStartPositionMs)
     eventUiHandler.post {
         updateSubtitleControlsPosition()
+        rzDirectSubtitles.refresh()
         refreshCompanionSubtitleStyle()
         refreshSubWidthAssOverrides()
     }

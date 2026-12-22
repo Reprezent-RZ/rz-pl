@@ -4,7 +4,6 @@ import androidx.appcompat.app.AlertDialog
 import android.text.SpannableString
 import android.text.Spanned
 import android.text.style.ForegroundColorSpan
-import android.os.Build
 import android.view.LayoutInflater
 import java.util.Locale
 
@@ -62,19 +61,8 @@ internal fun MPVActivity.pickDecoder() {
 }
 
 internal fun MPVActivity.cycleDecoderMode() {
-    val modes = mutableListOf(
-        MPVView.DECODER_MODE_AUTO_SAFE,
-        MPVView.DECODER_MODE_HW,
-        MPVView.DECODER_MODE_SW,
-        MPVView.DECODER_MODE_GNEXT,
-    )
-    if (canSelectGpuNextDirect())
-        modes.add(MPVView.DECODER_MODE_GNEXT_DIRECT)
-    modes.add(MPVView.DECODER_MODE_MPV_CONF)
-    modes.add(MPVView.DECODER_MODE_SHIELD_H10P)
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
-        modes.add(1, MPVView.DECODER_MODE_HW_PLUS)
     val currentMode = currentDecoderUiMode()
+    val modes = decoderRawItems(currentMode).map { it.second }
     val currentIndex = modes.indexOf(currentMode).takeIf { it >= 0 } ?: 0
     val immediateNext = modes[(currentIndex + 1) % modes.size]
     val nextMode = (1..modes.size)
@@ -106,6 +94,9 @@ internal fun MPVActivity.cycleSpeed() {
 }
 
 internal fun MPVActivity.currentDecoderUiMode(): String {
+    // CFG can itself select hardware decoding. The renderer is not the selected mode.
+    if (decoderFallback.sessionDecoderMode == MPVView.DECODER_MODE_MPV_CONF)
+        return MPVView.DECODER_MODE_MPV_CONF
     if (decoderFallback.gpuNextFallbackState.recoveryApplied) {
         return if (decoderFallback.gpuNextFallbackState.rendererFallbackApplied &&
             player.hwdecActive.trim() == MPV_VIEW_HWDEC_NONE
@@ -122,6 +113,11 @@ internal fun MPVActivity.currentDecoderUiMode(): String {
         ?: MPVView.DECODER_MODE_SHIELD_H10P.takeIf {
             player.isHi10pFallbackModeActive()
         }
+        ?: MPVView.DECODER_MODE_MPV_CONF.takeIf {
+            player.requestedVideoOutput.substringBefore(',').trim() == "mediacodec_embed" ||
+                mpvGetPropertyString("current-vo") == "mediacodec_embed"
+        }
+        ?: MPVView.DECODER_MODE_AUTO_SAFE.takeIf { decoderFallback.autoDecoderFallback }
         ?: player.currentDecoderMode
 }
 

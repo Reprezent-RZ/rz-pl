@@ -25,7 +25,7 @@ object AppearanceTheme {
     const val PREF_KEY = "ui_color_theme"
     const val PREF_AMOLED_MODE = "ui_amoled_mode"
     const val PREF_PURE_BLACK_SURFACES = "ui_pure_black_surfaces"
-    const val DEFAULT_VALUE = "nova"
+    const val DEFAULT_VALUE = "amber"
     internal const val LEGACY_OLED_VALUE = "oled"
 
     private const val BASE_TEXT_PRIMARY = 0xFFF7F7F7.toInt()

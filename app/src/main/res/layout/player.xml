@@ -93,6 +93,16 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent">
 
+        <!-- A transparent canvas inside the existing UI container, not a second video surface.
+             It never changes the player's layout or the video surface. -->
+        <app.mpvnova.player.RzDirectSubtitleView
+            android:id="@+id/rzDirectSubtitleView"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clickable="false"
+            android:focusable="false"
+            android:importantForAccessibility="no" />
+
         <!-- Dark scrim behind control bar for legibility.
              Bound in MPVActivity so visibility follows the controls. -->
         <View

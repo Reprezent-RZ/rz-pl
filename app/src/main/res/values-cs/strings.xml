@@ -1135,4 +1135,11 @@
     <string name="rz_subtitles_summary">Jazyk, synchronizace a externí titulky.</string>
     <string name="rz_diagnostics_title">Diagnostika</string>
     <string name="rz_diagnostics_summary">Informace o zařízení a export diagnostiky.</string>
+    <string name="rz_settings_level">Zobrazení nastavení</string>
+    <string name="rz_settings_level_current">Zobrazení nastavení: %1$s</string>
+    <string name="rz_settings_level_basic">Základní</string>
+    <string name="rz_settings_level_medium">Střední</string>
+    <string name="rz_settings_level_advanced">Pokročilé</string>
+    <string name="rz_direct_text_subtitles_title">Textové titulky při přímém výstupu</string>
+    <string name="rz_direct_text_subtitles_summary">Zobrazí textové titulky nad přímým obrazem. Tato vrstva nepodporuje obrazové titulky.</string>
 </resources>

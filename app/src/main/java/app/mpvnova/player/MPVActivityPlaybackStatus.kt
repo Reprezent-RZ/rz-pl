@@ -112,7 +112,11 @@ internal fun MPVActivity.updateDecoderButton() {
         MPVView.DECODER_MODE_MPV_CONF -> "CFG"
         else -> "HW"
     }
-    binding.cycleDecoderBtn.setTextIfChanged(decoderText)
+    val isAutomatic = mode == MPVView.DECODER_MODE_AUTO_SAFE ||
+        (decoderFallback.autoDecoderFallback && decoderFallback.sessionDecoderMode == null &&
+            mode != MPVView.DECODER_MODE_MPV_CONF)
+    binding.cycleDecoderBtn.setTextIfChanged(if (isAutomatic && decoderText != "AUTO") "A-$decoderText" else decoderText)
+    rzDirectSubtitles.refresh()
 }
 
 private fun MPVActivity.currentAutoSafeDecoderBadge(

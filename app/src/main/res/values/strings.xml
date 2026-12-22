@@ -1225,4 +1225,11 @@
     <string name="rz_subtitles_summary">Subtitle language, synchronization and external subtitles.</string>
     <string name="rz_diagnostics_title">Diagnostics</string>
     <string name="rz_diagnostics_summary">Copy device details and export diagnostic information.</string>
+    <string name="rz_settings_level">Settings level</string>
+    <string name="rz_settings_level_current">Settings level: %1$s</string>
+    <string name="rz_settings_level_basic">Basic</string>
+    <string name="rz_settings_level_medium">Intermediate</string>
+    <string name="rz_settings_level_advanced">Advanced</string>
+    <string name="rz_direct_text_subtitles_title">Direct video text subtitles</string>
+    <string name="rz_direct_text_subtitles_summary">Show text subtitles over direct video output. Image subtitles are not supported by this fallback.</string>
 </resources>

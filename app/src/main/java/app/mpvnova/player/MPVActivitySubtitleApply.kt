@@ -2,12 +2,14 @@ package app.mpvnova.player
 
 internal fun MPVActivity.applySubScaleProperty() {
     mpvSetPropertyDouble("sub-scale", SUB_SCALE_STEPS[subtitleState.subScaleLevel])
+    rzDirectSubtitles.invalidateStyle()
 }
 
 internal fun MPVActivity.applySubPosProperty() {
     val position = (SUB_POSITION_STEPS[subtitleState.subPosLevel] - subtitleState.subtitleControlsOffsetPercent)
         .coerceIn(SUB_POSITION_MIN_PERCENT, SUB_POSITION_MAX_PERCENT)
     mpvSetPropertyInt("sub-pos", position)
+    rzDirectSubtitles.invalidateStyle()
 }
 
 internal fun MPVActivity.applySecondaryPosProperty() {

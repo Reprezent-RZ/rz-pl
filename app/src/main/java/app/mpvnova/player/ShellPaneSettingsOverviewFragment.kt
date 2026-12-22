@@ -9,6 +9,7 @@ import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.core.view.doOnPreDraw
+import androidx.appcompat.app.AlertDialog
 import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -24,13 +25,14 @@ internal class ShellPaneSettingsOverviewFragment :
     private var spanCount = LANDSCAPE_COLUMNS
     private lateinit var gridLayoutManager: GridLayoutManager
     private var initialFocusIndex = 0
+    private var visibleEntries: List<SettingsCategoryDescriptor> = ShellSettingsCatalog.entries.toList()
+    private var targetCategoryIndex: Int? = null
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         _binding = ShellPaneSettingsOverviewBinding.bind(view)
-        initialFocusIndex = arguments
-            ?.getInt(ARG_FOCUS_CATEGORY_INDEX, 0)
-            ?.let(ShellSettingsCatalog::visibleIndex)
-            ?: 0
+        targetCategoryIndex = arguments?.getInt(ARG_FOCUS_CATEGORY_INDEX, 0)
+        visibleEntries = settingsEntriesForLevel()
+        initialFocusIndex = visibleIndex(targetCategoryIndex)
         val isCompact = (activity as? MainActivity)?.isCompactLayout() == true
         spanCount = if (isCompact) COMPACT_COLUMNS else LANDSCAPE_COLUMNS
         gridLayoutManager = GridLayoutManager(requireContext(), spanCount)
@@ -41,6 +43,7 @@ internal class ShellPaneSettingsOverviewFragment :
             resolveAttrOrColor(requireContext(), R.attr.mpvAccentHot, R.color.tv_purple_hot),
         )
         binding.shellSettingsOverviewGrid.adapter = OverviewAdapter(
+            entries = visibleEntries,
             iconTintList = iconTintList,
             onCardClicked = { category ->
                 (activity as? MainActivity)?.openSettingsCategory(category)
@@ -48,7 +51,21 @@ internal class ShellPaneSettingsOverviewFragment :
             spanCountProvider = { spanCount },
             onReturnToRail = { (activity as? MainActivity)?.returnFocusToRail() },
             onCardFocused = { (activity as? MainActivity)?.notifyPaneFocused() },
+            onReachLevel = { binding.rzSettingsLevelButton.requestFocus() },
         )
+        updateLevelButton()
+        binding.rzSettingsLevelButton.setOnClickListener { chooseSettingsLevel() }
+        binding.rzSettingsLevelButton.setOnFocusChangeListener { _, focused ->
+            if (focused) (activity as? MainActivity)?.notifyPaneFocused()
+        }
+        binding.rzSettingsLevelButton.setOnKeyListener { _, key, event ->
+            if (event.action != KeyEvent.ACTION_DOWN) false
+            else when (key) {
+                KeyEvent.KEYCODE_DPAD_DOWN -> focusFirstPaneTarget()
+                KeyEvent.KEYCODE_DPAD_LEFT -> { (activity as? MainActivity)?.returnFocusToRail(); true }
+                else -> false
+            }
+        }
         activity?.findViewById<View>(R.id.settingsScrollbarThumb)?.let { thumb ->
             TvScrollbars.bind(binding.shellSettingsOverviewGrid, thumb)
         }
@@ -61,13 +78,46 @@ internal class ShellPaneSettingsOverviewFragment :
         super.onDestroyView()
     }
 
+    private fun settingsEntriesForLevel() =
+        ShellSettingsCatalog.entries.filter { rzSettingsCategoryVisible(it.category, rzSettingsLevel(requireContext())) }
+
+    private fun visibleIndex(index: Int?): Int =
+        visibleEntries.indexOfFirst { it.category.index == index }.coerceAtLeast(0)
+
+    private fun updateLevelButton() {
+        binding.rzSettingsLevelButton.text = getString(
+            R.string.rz_settings_level_current, getString(rzSettingsLevel(requireContext()).labelRes)
+        )
+    }
+
+    private fun chooseSettingsLevel() {
+        val levels = RzSettingsLevel.entries
+        val current = rzSettingsLevel(requireContext())
+        AlertDialog.Builder(requireContext())
+            .setTitle(R.string.rz_settings_level)
+            .setSingleChoiceItems(levels.map { getString(it.labelRes) }.toTypedArray(), levels.indexOf(current)) { dialog, index ->
+                setRzSettingsLevel(requireContext(), levels[index])
+                val next = settingsEntriesForLevel()
+                visibleEntries = next
+                initialFocusIndex = visibleIndex(targetCategoryIndex)
+                (binding.shellSettingsOverviewGrid.adapter as? OverviewAdapter)?.replaceEntries(next)
+                updateLevelButton()
+                dialog.dismiss()
+                binding.rzSettingsLevelButton.requestFocus()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
     fun setTargetCategory(category: SettingsCategory) {
-        initialFocusIndex = ShellSettingsCatalog.visibleIndex(category.index)
+        targetCategoryIndex = category.index
+        initialFocusIndex = visibleIndex(targetCategoryIndex)
     }
 
     override fun focusFirstPaneTarget(): Boolean {
         val grid = _binding?.shellSettingsOverviewGrid ?: return false
-        val targetPos = initialFocusIndex.coerceIn(0, ShellSettingsCatalog.entries.lastIndex)
+        if (visibleEntries.isEmpty()) return binding.rzSettingsLevelButton.requestFocus()
+        val targetPos = initialFocusIndex.coerceIn(0, visibleEntries.lastIndex)
         val existing = grid.findViewHolderForAdapterPosition(targetPos)?.itemView
         if (existing != null && existing.requestFocus()) return true
         grid.scrollToPosition(targetPos)
@@ -103,13 +153,18 @@ internal class ShellPaneSettingsOverviewFragment :
     }
 
     private class OverviewAdapter(
+        private var entries: List<SettingsCategoryDescriptor>,
         private val iconTintList: ColorStateList,
         private val onCardClicked: (SettingsCategory) -> Unit,
         private val spanCountProvider: () -> Int,
         private val onReturnToRail: () -> Unit,
         private val onCardFocused: () -> Unit,
+        private val onReachLevel: () -> Boolean,
     ) : RecyclerView.Adapter<OverviewAdapter.ViewHolder>() {
-        private val entries = ShellSettingsCatalog.entries
+        fun replaceEntries(newEntries: List<SettingsCategoryDescriptor>) {
+            entries = newEntries
+            notifyDataSetChanged()
+        }
 
         init {
             setHasStableIds(true)
@@ -158,7 +213,7 @@ internal class ShellPaneSettingsOverviewFragment :
                             false
                         }
                         KeyEvent.KEYCODE_DPAD_RIGHT -> col == cols - 1 || position == entries.lastIndex
-                        KeyEvent.KEYCODE_DPAD_UP -> isFirstRow && cols > 1
+                        KeyEvent.KEYCODE_DPAD_UP -> if (isFirstRow) onReachLevel() else false
                         KeyEvent.KEYCODE_DPAD_DOWN -> isLastRow
                         else -> false
                     }

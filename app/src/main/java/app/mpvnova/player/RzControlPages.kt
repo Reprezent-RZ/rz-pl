@@ -13,7 +13,8 @@ internal fun MPVActivity.applyRzControlPage() {
         R.id.rzForwardBtn,
         R.id.cycleAudioBtn,
         R.id.cycleSubsBtn,
-        R.id.rzAspectBtn
+        R.id.rzAspectBtn,
+        R.id.cycleDecoderBtn
     )
 
     for (i in 0 until group.childCount) {
@@ -45,7 +46,6 @@ internal fun MPVActivity.applyRzControlPage() {
     val order = if (advanced) {
         listOf(
             binding.rzMoreBtn,
-            binding.cycleDecoderBtn,
             binding.cycleSpeedBtn,
             binding.videoFiltersBtn,
             binding.statsToggleBtn,
@@ -70,6 +70,7 @@ internal fun MPVActivity.applyRzControlPage() {
             binding.cycleAudioBtn,
             binding.cycleSubsBtn,
             binding.rzAspectBtn,
+            binding.cycleDecoderBtn,
             binding.rzMoreBtn
         )
     }

@@ -3,8 +3,8 @@
     android:shape="rectangle">
     <gradient
         android:angle="270"
-        android:startColor="?attr/mpvSurfaceAltStart"
-        android:endColor="?attr/mpvSurfaceAltEnd"
+        android:startColor="#BA171C24"
+        android:endColor="#99101319"
         android:type="linear" />
     <stroke android:width="1dp" android:color="?attr/mpvStroke" />
     <corners android:radius="?attr/mpvCornerPanel" />
