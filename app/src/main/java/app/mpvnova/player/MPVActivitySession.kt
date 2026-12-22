@@ -82,7 +82,7 @@ internal fun MPVActivity.writeSettingsNow(force: Boolean = false) {
         putBoolean("downmix_on", persistedAudioFilterEnabled(isDownmixOn()))
         putInt("downmix_level", persistedAudioFilterLevel(audioFilters.downmixLevel))
 
-        putBoolean("persist_sub_filters", subtitleState.persistSubFilters)
+        putBoolean("persist_sub_filters", true)
         putInt(
             "sub_scale_level",
             persistedSubFilterLevel(subtitleState.subScaleLevel, DEFAULT_SUB_SCALE_INDEX)

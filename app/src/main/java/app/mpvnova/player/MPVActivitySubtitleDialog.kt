@@ -27,7 +27,7 @@ internal fun MPVActivity.configureSubPickerCallbacks(
         impl.updateItems(buildSubItems())
     }
     impl.onSubFilterStatesRefresh = { currentSubFilterStates() }
-    impl.onPersistSubClick = { togglePersistSubFilters() }
+    impl.onPersistSubClick = null
 }
 
 private fun MPVActivity.handleSubPickerItemClick(
@@ -49,18 +49,6 @@ private fun MPVActivity.handleSecondarySubAdjust(
     val state = adjustSecondarySub(delta)
     impl.updateItems(buildSubItems())
     return state
-}
-
-private fun MPVActivity.togglePersistSubFilters() {
-    subtitleState.persistSubFilters = !subtitleState.persistSubFilters
-    if (subtitleState.persistSubFilters) {
-        saveUserTrackPick("sub", player.sid)
-    }
-    writeSettings()
-    showToast(
-        getString(R.string.pref_persist_sub_filters_title),
-        getString(if (subtitleState.persistSubFilters) R.string.status_on else R.string.status_off)
-    )
 }
 
 internal fun MPVActivity.createSubPickerDialog(

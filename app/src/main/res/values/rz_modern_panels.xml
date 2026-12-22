@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rz_track_unknown_language">Unknown language</string>
+    <string name="rz_track_style">Subtitle appearance</string>
+</resources>

@@ -84,7 +84,7 @@ private fun MPVActivity.handleAudioSubtitleDrawerAction(
 ) {
     when (action) {
         PlayerDrawerAction.AUDIO_TRACK -> {
-            dismissDrawerExpectingReopen(dismiss); pickAudio()
+            dismissDrawerExpectingReopen(dismiss); openRzTrackPicker("audio")
         }
         PlayerDrawerAction.OPEN_AUDIO -> {
             openExternalAudioFromDrawer(dismiss)
@@ -94,7 +94,7 @@ private fun MPVActivity.handleAudioSubtitleDrawerAction(
             showAudioDelayPicker(pauseForDialog())
         }
         PlayerDrawerAction.SUB_TRACK -> {
-            dismissDrawerExpectingReopen(dismiss); pickSub()
+            dismissDrawerExpectingReopen(dismiss); openRzTrackPicker("sub")
         }
         PlayerDrawerAction.OPEN_SUB -> {
             openExternalSubFromDrawer(dismiss)

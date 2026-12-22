@@ -121,7 +121,7 @@ internal enum class PlayerTimePresentation(val prefValue: String) {
     companion object {
         fun fromPref(value: String?): PlayerTimePresentation = entries.firstOrNull {
             it.prefValue == value
-        } ?: PILL
+        } ?: PLAIN
     }
 }
 
@@ -145,7 +145,7 @@ internal enum class PlayerControlAlignment(val prefValue: String) {
     companion object {
         fun fromPref(value: String?): PlayerControlAlignment = entries.firstOrNull {
             it.prefValue == value
-        } ?: START
+        } ?: CENTER
     }
 }
 
@@ -206,7 +206,7 @@ internal data class PlayerUiCustomization(
     val gradientEnabled: Boolean = true,
     val panelOutlineEnabled: Boolean = true,
     val panelOutlineWidthDp: Int = 1,
-    val cornerRadiusDp: Int = 22,
+    val cornerRadiusDp: Int = 18,
     val widthPercent: Int = 100,
     val density: PlayerPanelDensity = PlayerPanelDensity.STANDARD,
     val verticalOffsetDp: Int = 0,
@@ -231,9 +231,9 @@ internal data class PlayerUiCustomization(
     val timeVisible: Boolean = true,
     val timeTextSizeSp: Int = 13,
     val timePosition: PlayerTimePosition = PlayerTimePosition.END,
-    val timePresentation: PlayerTimePresentation = PlayerTimePresentation.PILL,
+    val timePresentation: PlayerTimePresentation = PlayerTimePresentation.PLAIN,
     val timeControlGapDp: Int = 12,
-    val controlAlignment: PlayerControlAlignment = PlayerControlAlignment.START,
+    val controlAlignment: PlayerControlAlignment = PlayerControlAlignment.CENTER,
     val controlSize: PlayerControlSize = PlayerControlSize.STANDARD,
     val controlSpacingDp: Int = 3,
     val buttonTreatment: PlayerButtonTreatment = PlayerButtonTreatment.MINIMAL,

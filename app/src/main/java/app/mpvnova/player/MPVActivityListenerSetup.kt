@@ -12,8 +12,8 @@ import androidx.core.view.WindowInsetsCompat
 internal fun MPVActivity.bindClickListeners() = with(binding) {
     prevBtn.setOnClickListener { playlistPrev() }
     nextBtn.setOnClickListener { playlistNext() }
-    cycleAudioBtn.setOnClickListener { pickAudio() }
-    cycleSubsBtn.setOnClickListener { pickSub() }
+    cycleAudioBtn.setOnClickListener { openRzTrackPicker("audio") }
+    cycleSubsBtn.setOnClickListener { openRzTrackPicker("sub") }
     playBtn.setOnClickListener { togglePauseFromUser() }
     rzMoreBtn.setOnClickListener { toggleRzControlPage() }
     rzStopBtn.setOnClickListener {

@@ -530,8 +530,6 @@ private fun addInterfaceRows(rows: MutableList<PlayerDrawerRow>) {
     rows.addOption(PlayerDrawerOption.APPEARANCE_COLORS)
     rows.addOption(PlayerDrawerOption.TITLE_STYLE)
     rows.addOption(PlayerDrawerOption.PLAYER_UI_STYLE)
-    rows.addPref(PlayerDrawerPreference.TOP_ACTIONS_IN_PLAYERBAR)
-    rows.addPref(PlayerDrawerPreference.DPAD_UP_JUMPS_TOP)
     rows.addPref(PlayerDrawerPreference.AUTOPAUSE_CONTROLS)
     rows.addPref(PlayerDrawerPreference.KEEP_CONTROLS_VISIBLE)
     rows.addOption(PlayerDrawerOption.SCREENSAVER)

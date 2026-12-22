@@ -91,7 +91,7 @@ private fun MPVActivity.highlightTopMenuAfterDrawerClose() {
         // through the player bar, producing two simultaneous highlights.
         parkPlayerFrameworkFocus()
         val controls = dpadButtons()
-        val gearIdx = controls.indexOf(binding.topMenuBtn)
+        val gearIdx = controls.indexOf(binding.rzMoreBtn)
         if (gearIdx >= 0) {
             btnSelected = gearIdx
             updateSelectedDpadButton()
