@@ -45,6 +45,7 @@ internal fun MPVActivity.openPlayerDrawer() {
     // Detach from prior dialog's window tree if needed before setView.
     binding.root.detachFromParent()
     syncUpdateTabVisibility(binding)
+    syncRzDrawerLevel(binding)
 
     selectDrawerTab(binding, overlayChrome.lastDrawerTab, revealScrollbar = false)
 
@@ -140,6 +141,19 @@ private fun MPVActivity.bindDrawerTabSwitching(binding: DialogPlayerDrawerBindin
             }
         }
     }
+    binding.rzDrawerLevelBtn.setOnClickListener {
+        val levels = RzSettingsLevel.entries
+        val current = rzSettingsLevel(this)
+        setRzSettingsLevel(this, levels[(current.ordinal + 1) % levels.size])
+        syncRzDrawerLevel(binding)
+        selectDrawerTab(binding, overlayChrome.lastDrawerTab)
+        binding.rzDrawerLevelBtn.requestFocus()
+    }
+    binding.rzDrawerLevelBtn.setOnKeyListener { _, key, event ->
+        if (key == KeyEvent.KEYCODE_DPAD_LEFT && event.action == KeyEvent.ACTION_DOWN)
+            focusFirstDrawerContentRow(binding)
+        else false
+    }
     binding.tabBtnUpdate.setOnClickListener {
         val release = AppUpdateAvailability.availableUpdate(this) ?: return@setOnClickListener
         overlayChrome.drawerReopenPending = true
@@ -205,6 +219,18 @@ internal fun MPVActivity.refreshDrawerUpdateState() {
     if (updateFocused && binding.tabBtnUpdate.visibility != View.VISIBLE) {
         drawerTabButton(binding, overlayChrome.lastDrawerTab).requestFocus()
     }
+}
+
+private fun MPVActivity.syncRzDrawerLevel(binding: DialogPlayerDrawerBinding) {
+    val level = rzSettingsLevel(this)
+    val advancedTabs = level != RzSettingsLevel.BASIC
+    binding.rzDrawerLevelBtn.text = getString(level.labelRes)
+    binding.rzDrawerLevelBtn.contentDescription =
+        getString(R.string.rz_settings_level_current, getString(level.labelRes))
+    binding.tabBtnProcessing.setVisibilityIfChanged(if (advancedTabs) View.VISIBLE else View.GONE)
+    binding.tabBtnNetwork.setVisibilityIfChanged(if (advancedTabs) View.VISIBLE else View.GONE)
+    if (!advancedTabs && overlayChrome.lastDrawerTab in setOf(DrawerTab.PROCESSING, DrawerTab.NETWORK))
+        overlayChrome.lastDrawerTab = DrawerTab.VIDEO
 }
 
 private fun MPVActivity.syncUpdateTabVisibility(binding: DialogPlayerDrawerBinding) {

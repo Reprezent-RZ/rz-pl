@@ -122,6 +122,17 @@
             android:textStyle="bold" />
 
         <Button
+            android:id="@+id/rzDrawerLevelBtn"
+            style="@style/Mpv.DrawerTabButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="8dp"
+            android:background="@drawable/bg_player_control_soft_text"
+            android:nextFocusLeft="@id/drawerContentList"
+            android:text="@string/rz_settings_level_basic"
+            android:textAllCaps="false" />
+
+        <Button
             android:id="@+id/tabBtnVideo"
             style="@style/Mpv.DrawerTabButton"
             android:layout_width="match_parent"
