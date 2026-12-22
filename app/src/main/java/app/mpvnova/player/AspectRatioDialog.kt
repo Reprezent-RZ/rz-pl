@@ -116,7 +116,7 @@ internal fun MPVActivity.refreshRzAspectForVideo() {
                 }
         }
     }
-    rzSubtitleOverlay.refresh(vo)
+    rzSubtitleOverlay.stop()
 }
 
 private fun aspectRatioDialogLayout(): PlayerDialogLayout {
