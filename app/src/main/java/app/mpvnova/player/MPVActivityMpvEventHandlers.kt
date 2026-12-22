@@ -30,6 +30,7 @@ private fun MPVActivity.handleMpvPlaybackRestart() {
     if (!skipSegments.playbackReady) {
         mpvGetPropertyDouble("time-pos/full")?.let { psc.update("time-pos/full", it) }
         skipSegments.playbackReady = true
+        scheduleRzLastAspectRestore()
     }
     if (firstPlaybackRestartMs == 0L) {
         firstPlaybackRestartMs = SystemClock.uptimeMillis()
@@ -80,6 +81,7 @@ private fun MPVActivity.handleMpvStartFile() {
     val restoreDecoderAfterFailure = decoderFallback.onStartFile(path, eventUiHandler, player)
     resetChapterCache()
     skipSegments.playbackReady = false
+    rzAspectRestoreGeneration++
     psc.update("demuxer-cache-time")
     eventUiHandler.post {
         updatePlaybackBuffer()

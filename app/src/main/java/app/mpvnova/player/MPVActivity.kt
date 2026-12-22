@@ -66,6 +66,7 @@ open class MPVActivity : AppCompatActivity() {
     internal var lastDpadSeekApplyMs = 0L
     internal var lastAppliedSeekMs = Long.MIN_VALUE
     internal var firstPlaybackRestartMs = 0L
+    @Volatile internal var rzAspectRestoreGeneration = 0L
     internal val videoEdgeCropSession = VideoEdgeCropSession()
     internal var lastClockInfoTick = Long.MIN_VALUE
     internal var lastDisplayedSpeed = Float.NaN

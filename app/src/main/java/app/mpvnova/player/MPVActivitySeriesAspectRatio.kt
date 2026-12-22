@@ -16,6 +16,8 @@ internal fun MPVActivity.saveSeriesAspectRatio(ratio: String) {
 }
 
 internal fun MPVActivity.applySeriesAspectRatio() {
+    // An explicit global choice supersedes older per-series preferences.
+    if (lastRzAspectChoice() != null) return
     val enabled = getDefaultSharedPreferences(applicationContext).getBoolean(PREF_SERIES_ASPECT_RATIO, false)
     if (!enabled) return
     currentAspectSeriesKey = currentTrackSeriesKey ?: resolveTrackSeriesKey()

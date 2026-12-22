@@ -36,6 +36,7 @@ internal fun MPVActivity.openAspectMenu(restoreState: StateRestoreCallback): Boo
         if (isSelected) selectedRow = itemBinding.root
         itemBinding.root.setOnClickListener {
             applyAspectRatioChoice(ratios[index])
+            saveRzLastAspectChoice(ratios[index])
             saveSeriesAspectRatio(ratios[index])
             dialog.dismiss()
         }
@@ -69,6 +70,43 @@ internal fun MPVActivity.openAspectMenu(restoreState: StateRestoreCallback): Boo
 }
 
 private val rzDirectChoices = java.util.WeakHashMap<MPVActivity, String>()
+
+private const val PREF_RZ_LAST_ASPECT_CHOICE = "rz_25_last_aspect_choice"
+
+internal fun MPVActivity.lastRzAspectChoice(): String? =
+    getDefaultSharedPreferences(applicationContext)
+        .getString(PREF_RZ_LAST_ASPECT_CHOICE, null)
+        ?.takeIf { it == "fill" || it in resources.getStringArray(R.array.aspect_ratios) }
+
+private fun MPVActivity.saveRzLastAspectChoice(ratio: String) {
+    // Persist only the selected mode, never the previous video's dimensions or scales.
+    rzAspectRestoreGeneration++
+    getDefaultSharedPreferences(applicationContext).edit()
+        .putString(PREF_RZ_LAST_ASPECT_CHOICE, ratio).apply()
+}
+
+internal fun MPVActivity.scheduleRzLastAspectRestore() {
+    val ratio = lastRzAspectChoice() ?: return
+    val generation = rzAspectRestoreGeneration
+    // Restore once after the first playback restart, using the original 2.5 manual path.
+    eventUiHandler.postDelayed({
+        if (generation != rzAspectRestoreGeneration || activityIsDestroying ||
+            isFinishing || isDestroyed || playbackSession.playbackEnded ||
+            !playbackSession.initialFileLoadApplied
+        ) return@postDelayed
+        val vo = mpvGetPropertyString("current-vo") ?: return@postDelayed
+        if (vo == "null" || vo.isBlank()) return@postDelayed
+        if (vo == "mediacodec_embed") {
+            val surface = findViewById<android.view.SurfaceView>(R.id.player) ?: return@postDelayed
+            val source = mpvGetPropertyDouble("video-dec-params/aspect")
+                ?: mpvGetPropertyDouble("video-params/aspect") ?: return@postDelayed
+            if (surface.width <= 0 || surface.height <= 0 || !source.isFinite() || source <= 0)
+                return@postDelayed
+        }
+        applyAspectRatioChoice(ratio)
+        android.util.Log.i("RzAspect", "Restored last aspect choice: $ratio")
+    }, 250L)
+}
 
 private fun MPVActivity.currentAspectRatioChoice(): String {
     if (mpvGetPropertyString("current-vo") == "mediacodec_embed")
@@ -154,6 +192,7 @@ internal fun MPVActivity.cycleRzAspectRatio(): String {
     val next = modes[(current + 1) % modes.size]
 
     applyAspectRatioChoice(next)
+    saveRzLastAspectChoice(next)
     saveSeriesAspectRatio(next)
 
     return next
