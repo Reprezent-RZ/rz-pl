@@ -83,7 +83,7 @@ internal class LibraryDb private constructor(context:Context) : SQLiteOpenHelper
     fun finishScan(source:LibrarySource,generation:Long) {
         val db=writableDatabase;db.beginTransaction();try{
             db.delete("files","source_id=? AND seen<>?",arrayOf(source.id,generation.toString()))
-            db.execSQL("UPDATE sources SET online=1,last_scan=? WHERE id=?",arrayOf(generation,source.id))
+            db.execSQL("UPDATE sources SET online=1,last_scan=? WHERE id=?",arrayOf<Any?>(generation,source.id))
             cleanup(db);db.setTransactionSuccessful()
         }finally{db.endTransaction()}
     }
@@ -116,12 +116,14 @@ internal class LibraryDb private constructor(context:Context) : SQLiteOpenHelper
             buildList{while(c.moveToNext())add(LibraryFile(c.s(0),c.s(1),c.s(2),c.s(3),c.s(4),c.ni(5),c.ni(6),c.l(7),c.s(8),c.l(9)))}
         }
     }
-    fun pending(language:String,limit:Int=30):List<LibraryCard>{
+    fun pending(language:String,keys:List<String>):List<LibraryCard>{
+        if(keys.isEmpty())return emptyList()
+        val placeholders=keys.joinToString(","){"?"}
         // Retry failed matches only after a week, or immediately after language change.
         val ago=System.currentTimeMillis()-7L*24*60*60*1000
         return readableDatabase.rawQuery("""SELECT t.k,t.title,t.year,t.series,t.poster,0,1,t.tmdb_id FROM titles t
-            WHERE t.manual=0 AND (t.lookup_at=0 OR (t.tmdb_id IS NULL AND t.lookup_at<?) OR t.lookup_lang<>?) AND EXISTS(SELECT 1 FROM files f WHERE f.k=t.k)
-            ORDER BY t.lookup_at LIMIT ?""",arrayOf(ago.toString(),language,limit.toString())).use{c->buildList{while(c.moveToNext())add(c.card())}}
+            WHERE t.manual=0 AND (t.lookup_at=0 OR (t.tmdb_id IS NULL AND t.lookup_at<?) OR t.lookup_lang<>?) AND t.k IN ($placeholders) AND EXISTS(SELECT 1 FROM files f WHERE f.k=t.k)
+            ORDER BY t.lookup_at LIMIT 20""",(listOf(ago.toString(),language)+keys).toTypedArray()).use{c->buildList{while(c.moveToNext())add(c.card())}}
     }
     fun match(key:String,match:LibraryMatch?,language:String,manual:Boolean=false,customName:String?=null) {
         val values=ContentValues().apply {
@@ -136,7 +138,7 @@ internal class LibraryDb private constructor(context:Context) : SQLiteOpenHelper
         val file=files(key).firstOrNull()?:return
         val series=key.startsWith("tv|")
         val parsed=LibraryNaming.parse(file.name,file.relative,series)
-        writableDatabase.execSQL("UPDATE titles SET title=?,year=?,poster=NULL,tmdb_id=NULL,manual=0,lookup_at=0,lookup_lang='' WHERE k=?",arrayOf(parsed.title,parsed.year,key))
+        writableDatabase.execSQL("UPDATE titles SET title=?,year=?,poster=NULL,tmdb_id=NULL,manual=0,lookup_at=0,lookup_lang='' WHERE k=?",arrayOf<Any?>(parsed.title,parsed.year,key))
     }
     fun saveProgress(target:String,position:Long,duration:Long) {
         val db=writableDatabase

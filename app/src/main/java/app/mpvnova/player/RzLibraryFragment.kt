@@ -36,6 +36,7 @@ internal class RzLibraryFragment : Fragment(), ShellFocusablePane {
     companion object {
         private val indexWorker=Executors.newSingleThreadExecutor{r->Thread(r,"rz-library-index").apply{isDaemon=true}}
         private val queryWorker=Executors.newSingleThreadExecutor{r->Thread(r,"rz-library-query").apply{isDaemon=true}}
+        private val metadataWorker=Executors.newSingleThreadExecutor{r->Thread(r,"rz-library-metadata").apply{isDaemon=true}}
         private val manualWorker=Executors.newSingleThreadExecutor{r->Thread(r,"rz-library-manual").apply{isDaemon=true}}
         private const val REFRESH_MS=300000L
     }
@@ -46,6 +47,9 @@ internal class RzLibraryFragment : Fragment(), ShellFocusablePane {
     private var repeatScan=false
     private var scanStatus=""
     private var lastUiReload=0L
+    @Volatile private var visibleKeys=emptySet<String>()
+    private var metadataRunning=false
+    private var metadataRetryAfter=0L
     private var requestId=0
     private var tab=2
     private var page=0
@@ -123,7 +127,7 @@ internal class RzLibraryFragment : Fragment(), ShellFocusablePane {
         scan(false)
         ui.removeCallbacks(periodic);ui.postDelayed(periodic,REFRESH_MS)
     }
-    private fun deactivate(){active=false;epoch++;ui.removeCallbacks(periodic)}
+    private fun deactivate(){active=false;epoch++;visibleKeys=emptySet();ui.removeCallbacks(periodic)}
     override fun focusFirstPaneTarget():Boolean{
         val r=root?:return false
         needsFocus=true
@@ -133,7 +137,7 @@ internal class RzLibraryFragment : Fragment(), ShellFocusablePane {
     override fun onCompactModeChanged(compact:Boolean){if(root!=null){recycler?.layoutManager=GridLayoutManager(requireContext(),columns());reload()}}
     private fun columns()=if(listMode)1 else if(host()?.isCompactLayout()==true)3 else 5
     private fun switchTab(which:Int){
-        tab=which;page=0;query="";prefs().edit().putInt("tab",tab).apply()
+        tab=which;page=0;query="";visibleKeys=emptySet();prefs().edit().putInt("tab",tab).apply()
         render();reload()
         if(host()?.isCompactLayout()!=true)tabs.getChildAt(tab)?.requestFocus()
     }
@@ -221,11 +225,12 @@ internal class RzLibraryFragment : Fragment(), ShellFocusablePane {
                 ui.post{
                     if(root==null||req!=requestId||tab!=selectedTab)return@post
                     sources=ss;sourceId=filtered;page=actual
-                    if(tab==2)renderSourcesContent()
+                    if(tab==2){visibleKeys=emptySet();renderSourcesContent()}
                     else{
                         sourceButton?.text=sourceLabel();adapter?.submitList(cards)
                         pages?.text="${actual+1} / ${last+1} · $count"
                         previous?.isEnabled=actual>0;next?.isEnabled=actual<last
+                        visibleKeys=cards.map{it.key}.toSet();scheduleMetadata(ctx)
                     }
                     updateStatus()
                 }
@@ -249,25 +254,6 @@ internal class RzLibraryFragment : Fragment(), ShellFocusablePane {
                     catch(_:Exception){db.offline(source.id)}
                     batchRefresh()
                 }
-                val key=TmdbSettings.token(ctx)
-                if(key.isNotBlank()&&isActive()){
-                    val pref=LibraryDb.prefs(ctx)
-                    val primary=pref.getString("tmdb_primary","sk")?:"sk"
-                    val secondary=pref.getString("tmdb_secondary","cs")?:"cs"
-                    val signature="$primary|$secondary"
-                    ui.post{if(root!=null&&isActive()){scanStatus=tr("Načítavam plagáty…","Načítám plakáty…","Loading posters…");updateStatus()}}
-                    metadata@while(isActive()){
-                        val batch=db.pending(signature)
-                        if(batch.isEmpty())break
-                        for(card in batch){
-                            if(!isActive())break@metadata
-                            try{val match=LibraryTmdb.automatic(card,key,primary,secondary);if(!isActive())break@metadata;db.match(card.key,match,signature)}
-                            catch(_:Exception){break@metadata}
-                            batchRefresh()
-                            if(isActive())Thread.sleep(180)
-                        }
-                    }
-                }
             }finally{
                 ui.post{
                     scanning=false
@@ -277,6 +263,40 @@ internal class RzLibraryFragment : Fragment(), ShellFocusablePane {
                     }
                 }
             }
+        }
+    }
+    // Resolve only the visible page, so a 10,000-title source never launches 10,000 TMDB requests.
+    private fun scheduleMetadata(ctx:Context){
+        if(!active||tab==2||visibleKeys.isEmpty()||metadataRunning||System.currentTimeMillis()<metadataRetryAfter)return
+        val keys=visibleKeys.toList().take(20)
+        val tokenEpoch=epoch
+        metadataRunning=true
+        metadataWorker.execute{
+            var changed=false
+            var failed=false
+            try{
+                val token=TmdbSettings.token(ctx)
+                if(token.isNotBlank()){
+                    val pref=LibraryDb.prefs(ctx)
+                    val primary=pref.getString("tmdb_primary","sk")?:"sk"
+                    val secondary=pref.getString("tmdb_secondary","cs")?:"cs"
+                    val signature="$primary|$secondary"
+                    val db=LibraryDb.get(ctx)
+                    for(card in db.pending(signature,keys)){
+                        if(!active||epoch!=tokenEpoch||card.key !in visibleKeys)break
+                        val match=LibraryTmdb.automatic(card,token,primary,secondary)
+                        if(!active||epoch!=tokenEpoch||card.key !in visibleKeys)break
+                        db.match(card.key,match,signature)
+                        changed=true
+                        Thread.sleep(180)
+                    }
+                }
+            }catch(_:Exception){failed=true}
+            finally{ui.post{
+                metadataRunning=false
+                if(failed)metadataRetryAfter=System.currentTimeMillis()+60000L
+                if(root!=null&&active&&(changed||keys.toSet()!=visibleKeys))reload()
+            }}
         }
     }
     private fun batchRefresh(){
@@ -388,11 +408,11 @@ internal class RzLibraryFragment : Fragment(), ShellFocusablePane {
             if(i==0)input(tr("Vlož API kľúč alebo Read Access Token","Vlož API klíč nebo Read Access Token","Enter API key or Read Access Token"),password=true){value->
                 val key=TmdbSettings.normalizeToken(value)
                 if(!TmdbSettings.validToken(key)){toast(tr("Neplatný token","Neplatný token","Invalid token"));return@input}
-                val ctx=app();manualWorker.execute{val ok=runCatching{TmdbSettings.saveToken(ctx,key)}.isSuccess;ui.post{if(root!=null){toast(if(ok)tr("Uložené","Uloženo","Saved") else  tr("Uloženie zlyhalo","Uložení selhalo","Save failed"));if(ok)scan(true)}}}
+                val ctx=app();manualWorker.execute{val ok=runCatching{TmdbSettings.saveToken(ctx,key)}.isSuccess;ui.post{if(root!=null){toast(if(ok)tr("Uložené","Uloženo","Saved") else  tr("Uloženie zlyhalo","Uložení selhalo","Save failed"));if(ok){metadataRetryAfter=0;scan(true);reload()}}}}
             } else {
                 val codes=arrayOf("sk","cs","en","de","pl","hu")
                 val names=arrayOf("Slovenčina","Čeština","English","Deutsch","Polski","Magyar")
-                AlertDialog.Builder(requireContext()).setTitle(labels[i]).setItems(names){_,n->p.edit().putString(if(i==1)"tmdb_primary" else "tmdb_secondary",codes[n]).apply();scan(true)}.show()
+                AlertDialog.Builder(requireContext()).setTitle(labels[i]).setItems(names){_,n->p.edit().putString(if(i==1)"tmdb_primary" else "tmdb_secondary",codes[n]).apply();metadataRetryAfter=0;scan(true);reload()}.show()
             }
         }.show()
     }
