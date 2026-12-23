@@ -244,7 +244,7 @@ internal fun MPVActivity.recordRecentHistoryProgress(
         rawDurationMs = rawDurationMs,
     )
     val item = buildRecentHistoryItem(origin, positionMs, rawDurationMs) ?: return
-    LibraryProgress.record(applicationContext, item.launchTarget, if (completed) 0L else positionMs, rawDurationMs)
+    LibraryProgress.record(applicationContext, item.launchTarget, if (completed) 0L else positionMs, rawDurationMs, fromEndFile || allowDuringFinish)
     if (fromEndFile) {
         playbackSession.recentHistoryEndRecorded = true
     } else if (allowDuringFinish) {
