@@ -3,7 +3,7 @@ package app.mpvnova.player
 import android.view.View
 
 internal fun MPVActivity.applyRzControlPage() {
-    val advanced = binding.rzMoreBtn.tag == true
+    val advanced = false
     val group = binding.controlsButtonGroup
 
     val basic = setOf(
@@ -89,24 +89,5 @@ internal fun MPVActivity.applyRzControlPage() {
 }
 
 internal fun MPVActivity.toggleRzControlPage() {
-    val advanced = binding.rzMoreBtn.tag != true
-    binding.rzMoreBtn.tag = advanced
-
-    applyPlayerControlOrderAndVisibility()
-
-    val controls = dpadButtons()
-    btnSelected = controls.indexOf(binding.rzMoreBtn)
-    updateSelectedDpadButton(controls)
-
-    val group = binding.controlsButtonGroup
-    group.animate().cancel()
-    group.alpha = 0.65f
-    group.translationX =
-        (if (advanced) 20f else -20f) *
-        resources.displayMetrics.density
-    group.animate()
-        .alpha(1f)
-        .translationX(0f)
-        .setDuration(180L)
-        .start()
+    openRzMoreMenu()
 }

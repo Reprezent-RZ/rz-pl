@@ -144,7 +144,7 @@ object AppearanceTheme {
         val start = resolveColorRes(context, R.attr.mpvOverlayStart, R.color.tv_surface)
         val end = resolveColorRes(context, R.attr.mpvOverlayEnd, R.color.tv_surface)
         val stroke = resolveColorRes(context, R.attr.mpvStrokeStrong, R.color.tv_stroke_strong)
-        val alpha = (MAX_ALPHA * style.surfaceDepth.alphaFraction).roundToInt().coerceIn(0, MAX_ALPHA)
+        val alpha = (MAX_ALPHA * style.surfaceDepth.alphaFraction).roundToInt().coerceIn(245, MAX_ALPHA)
         val density = context.resources.displayMetrics.density
         return GradientDrawable(
             GradientDrawable.Orientation.TOP_BOTTOM,

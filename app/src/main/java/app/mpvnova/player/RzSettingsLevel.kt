@@ -46,7 +46,7 @@ internal fun applyRzSettingsLevel(screen: PreferenceGroup, context: Context, res
         R.xml.pref_general -> setOf("rz_ui_language", "save_position", "local_auto_next",
             "seek_step_seconds", "pref_sub_segment_skipping", "background_play")
         R.xml.pref_video -> setOf("video_filter_preset", "video_fastdecode")
-        R.xml.pref_rz_subtitles -> setOf("default_subtitle_language", "persist_sub_filters",
+        R.xml.pref_rz_subtitles -> setOf("default_subtitle_language_primary_choice", "default_subtitle_language_secondary_choice", "persist_sub_filters",
             "pref_sub_opensubtitles", "rz_direct_text_subtitles")
         R.xml.pref_ui -> setOf("ui_scale_percent", "player_controls_timeout",
             "keep_controls_visible_paused", "display_clock_overlay", "exit_with_double_back")

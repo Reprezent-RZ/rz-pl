@@ -106,7 +106,7 @@
     <string name="decoder_mode_mpv_conf_description">Při spuštění použije vo a hwdec ze souboru mpv.conf. Vypněte automatickou změnu dekodéru a zvolte tuto možnost, pokud nechcete používat profil RZ Playeru.</string>
     <string name="pref_preferred_decoder_mode_summary_format">Aktuálně: %1$s\n%2$s</string>
     <string name="ui_fps">FPS 3f</string>
-    <string name="ui_speed">CLANE.2fx</string>
+    <string name="ui_speed">%.2f×</string>
     <string name="ui_track"># %d</string>
     <string name="ui_track_text"># %1$d: %2$s</string>
     <string name="ui_track_title_lang"># %1$d: %2$s ( %3$s )</string>
@@ -1143,3 +1143,4 @@
     <string name="rz_direct_text_subtitles_title">Textové titulky při přímém výstupu</string>
     <string name="rz_direct_text_subtitles_summary">Zobrazí textové titulky nad přímým obrazem. Tato vrstva nepodporuje obrazové titulky.</string>
 </resources>
+

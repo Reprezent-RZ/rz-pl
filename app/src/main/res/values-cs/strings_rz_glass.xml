@@ -13,4 +13,10 @@
     <string name="rz_minimal_settings">Nastavení</string>
     <string name="rz_minimal_recent">Nedávno přehrávané</string>
     <string name="rz_minimal_open_video">Otevřít video</string>
+    <string name="rz_language_primary">Preferovaný jazyk</string>
+    <string name="rz_language_secondary">Náhradní jazyk</string>
+    <string name="rz_language_auto">Automaticky</string>
+    <string name="rz_language_none">Žádný</string>
+    <string name="rz_more_close">Zavřít</string>
+    <string name="rz_more_settings">Další nastavení přehrávání</string>
 </resources>

@@ -61,7 +61,7 @@ android {
         applicationId = 'sk.rz.player'
 
         versionCode = project.ext.appVersionCode
-        versionName = "2.7-rz-minimal-test"
+        versionName = "2.7-rz-minimal-test2"
 
         vectorDrawables.useSupportLibrary = true
     }

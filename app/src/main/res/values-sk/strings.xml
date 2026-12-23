@@ -106,7 +106,7 @@
     <string name="decoder_mode_mpv_conf_description">Pri spustení použije vo a hwdec zo súboru mpv.conf. Vypnite automatickú zmenu dekodéra a zvoľte túto možnosť, ak nechcete používať profil RZ Playera.</string>
     <string name="pref_preferred_decoder_mode_summary_format">Aktuálne: %1$s\n%2$s</string>
     <string name="ui_fps">%,3f FPS</string>
-    <string name="ui_speed">%, 2fx</string>
+    <string name="ui_speed">%.2f×</string>
     <string name="ui_track"># %d</string>
     <string name="ui_track_text"># %1$d: %2$s</string>
     <string name="ui_track_title_lang"># %1$d: %2$s ( %3$s )</string>
@@ -1143,3 +1143,4 @@
     <string name="rz_direct_text_subtitles_title">Textové titulky pri priamom výstupe</string>
     <string name="rz_direct_text_subtitles_summary">Zobrazí textové titulky nad priamym obrazom. Táto vrstva nepodporuje obrazové titulky.</string>
 </resources>
+

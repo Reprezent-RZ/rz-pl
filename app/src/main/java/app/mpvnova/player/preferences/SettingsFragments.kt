@@ -309,9 +309,13 @@ class UIPreference : StyledPreferenceFragment(R.xml.pref_ui) {
     }
 }
 
-class AudioPreference : StyledPreferenceFragment(R.xml.pref_rz_audio)
+class AudioPreference : StyledPreferenceFragment(R.xml.pref_rz_audio) {
+    override fun onPreferencesLoaded() = bindRzLanguageChoices("default_audio_language")
+}
 
-class SubtitlesPreference : StyledPreferenceFragment(R.xml.pref_rz_subtitles)
+class SubtitlesPreference : StyledPreferenceFragment(R.xml.pref_rz_subtitles) {
+    override fun onPreferencesLoaded() = bindRzLanguageChoices("default_subtitle_language")
+}
 
 class DeveloperPreference : StyledPreferenceFragment(R.xml.pref_developer)
 
@@ -399,3 +403,4 @@ class SupportPreference : StyledPreferenceFragment(R.xml.pref_support) {
             app.mpvnova.player.preferences.clearPendingSupportExportFlow()
     }
 }
+

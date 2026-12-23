@@ -1,4 +1,6 @@
 <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
-        <EditTextPreference android:defaultValue="eng" android:dialogMessage="@string/pref_default_audio_language_message" android:key="default_audio_language" android:title="@string/pref_default_audio_language_title" app:iconSpaceReserved="false" app:useSimpleSummaryProvider="true" />
+        <ListPreference android:key="default_audio_language_primary_choice" android:title="@string/rz_language_primary" android:persistent="false" app:iconSpaceReserved="false" app:useSimpleSummaryProvider="true" />
+        <ListPreference android:key="default_audio_language_secondary_choice" android:title="@string/rz_language_secondary" android:persistent="false" app:iconSpaceReserved="false" app:useSimpleSummaryProvider="true" />
 </PreferenceScreen>
+

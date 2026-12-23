@@ -321,7 +321,8 @@ internal fun MPVActivity.updateSpeedButton() {
     if (speed == lastDisplayedSpeed)
         return
     lastDisplayedSpeed = speed
-    binding.cycleSpeedBtn.setTextIfChanged(getString(R.string.ui_speed, speed))
+    binding.cycleSpeedBtn.setTextIfChanged(formatRzSpeed(speed.toDouble()))
     if (binding.timeInfoPanel.visibility == View.VISIBLE)
         updateClockInfo(force = true)
 }
+

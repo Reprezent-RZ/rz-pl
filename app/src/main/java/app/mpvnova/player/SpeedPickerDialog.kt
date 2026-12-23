@@ -46,7 +46,7 @@ internal class SpeedPickerDialog : PickerDialog {
         binding.seekBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(p0: SeekBar?, p1: Int, p2: Boolean) {
                 val progress = toSpeed(p1)
-                binding.textView.text = context.getString(R.string.ui_speed, progress)
+                binding.textView.text = formatRzSpeed(progress.toDouble())
             }
 
             override fun onStartTrackingTouch(p0: SeekBar?) = Unit
@@ -66,3 +66,4 @@ internal class SpeedPickerDialog : PickerDialog {
         set(v) { binding.seekBar.progress = fromSpeed(v ?: DEFAULT_SPEED) }
         get() = toSpeed(binding.seekBar.progress)
 }
+

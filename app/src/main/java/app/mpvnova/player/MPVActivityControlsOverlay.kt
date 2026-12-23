@@ -131,7 +131,7 @@ private fun MPVActivity.performFirstShowSetup() {
     // triggers a window-decor update → SurfaceFlinger hitch → Hi10p underrun.
     if (!isTvUiMode) {
         val insetsController = WindowCompat.getInsetsController(window, window.decorView)
-        insetsController.show(WindowInsetsCompat.Type.navigationBars())
+        insetsController.hide(WindowInsetsCompat.Type.systemBars())
     }
     updatePlaybackTimeline(psc.position, forceTextUpdate = true)
     scheduleSubtitleControlsPositionUpdate()

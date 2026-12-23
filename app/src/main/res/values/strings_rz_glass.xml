@@ -13,4 +13,10 @@
     <string name="rz_minimal_settings">Settings</string>
     <string name="rz_minimal_recent">Recently played</string>
     <string name="rz_minimal_open_video">Open video</string>
+    <string name="rz_language_primary">Preferred language</string>
+    <string name="rz_language_secondary">Fallback language</string>
+    <string name="rz_language_auto">Automatic</string>
+    <string name="rz_language_none">None</string>
+    <string name="rz_more_close">Close</string>
+    <string name="rz_more_settings">Advanced playback settings</string>
 </resources>
