@@ -130,8 +130,8 @@ internal class LibraryDb private constructor(context:Context) : SQLiteOpenHelper
         }
         // Filter source within member counts; collection cards stay only in the Films tab.
         val collectionRows=if(!series&&collectionKey==null) """
-             UNION ALL SELECT c.k,c.title,NULL,0,c.poster,COUNT(DISTINCT b.k),COALESCE(MAX(b.online),1),c.tmdb_id,1,
-             COUNT(DISTINCT CASE WHEN b.series=0 THEN b.k END),COUNT(DISTINCT CASE WHEN b.series=1 THEN b.k END),c.original_title,COALESCE(MIN(b.added),0)
+             UNION ALL SELECT c.k,c.title,NULL,0,c.poster,COUNT(DISTINCT b.identity),COALESCE(MAX(b.online),1),c.tmdb_id,1,
+             COUNT(DISTINCT CASE WHEN b.series=0 THEN b.identity END),COUNT(DISTINCT CASE WHEN b.series=1 THEN b.identity END),c.original_title,COALESCE(MIN(b.added),0)
              FROM collections c LEFT JOIN library_membership m ON m.ck=c.k LEFT JOIN base b ON b.k=m.k
              WHERE c.hidden=0 GROUP BY c.k HAVING COUNT(b.k)>0 OR (c.custom=1 AND ${if(sourceId==null) "1" else "0"}=1)
         """ else ""
@@ -140,19 +140,43 @@ internal class LibraryDb private constructor(context:Context) : SQLiteOpenHelper
             args.add(term);args.add(term)
             " WHERE title LIKE ? ESCAPE '\\' OR (collection=1 AND EXISTS(SELECT 1 FROM library_membership m JOIN titles t ON t.k=m.k JOIN base b ON b.k=t.k WHERE m.ck=result.k AND t.title LIKE ? ESCAPE '\\'))"
         }else ""
-        val sql="""WITH base AS (SELECT f.k,t.series,COUNT(DISTINCT f.target) n,MAX(s.online) online,MIN(f.added) added
+        val sql="""WITH base AS (SELECT f.k,t.series,
+                CASE WHEN t.tmdb_id>0
+                    THEN 'tmdb|' || t.series || '|' || t.tmdb_id
+                    ELSE 'key|' || f.k END AS identity,
+                COUNT(DISTINCT f.target) n,MAX(s.online) online,MIN(f.added) added
                 FROM files f JOIN titles t ON t.k=f.k JOIN sources s ON s.id=f.source_id$sourceFilter GROUP BY f.k),
             result AS (SELECT t.k,t.title,t.year,t.series,t.poster,b.n,b.online,t.tmdb_id,0 AS collection,0 AS movies,0 AS shows,
                 COALESCE(t.original_title,t.title) AS original,b.added
                 FROM base b JOIN titles t ON t.k=b.k JOIN library_membership m ON m.k=t.k WHERE $titleFilter
                 $collectionRows)
-            SELECT * FROM result$filter"""
+            , filtered AS (
+                SELECT *, CASE
+                    WHEN collection=0 AND tmdb_id>0
+                    THEN 'tmdb|' || series || '|' || tmdb_id
+                    ELSE 'key|' || k
+                END AS identity
+                FROM result$filter
+            ), grouped AS (
+                SELECT identity,MIN(k) AS representative,
+                    SUM(n) AS total_n,
+                    MAX(online) AS total_online,
+                    MIN(added) AS first_added
+                FROM filtered GROUP BY identity
+            )
+            SELECT f.k,f.title,f.year,f.series,f.poster,
+                g.total_n AS n,g.total_online AS online,
+                f.tmdb_id,f.collection,f.movies,f.shows,
+                f.original,g.first_added AS added
+            FROM grouped g JOIN filtered f
+                ON f.identity=g.identity
+                AND f.k=g.representative"""
         return CardQuery(sql,args.toTypedArray())
     }
     fun cards(series:Boolean,sourceId:String?,search:String,sort:String,offset:Int,collectionKey:String?=null):List<LibraryCard>{
         val q=cardQuery(series,sourceId,search,collectionKey)
-        val order=when(sort){"za"->"title COLLATE NOCASE DESC";"new"->"added DESC";"old"->"added ASC";else->"title COLLATE NOCASE ASC"}
-        return readableDatabase.rawQuery(q.sql+" ORDER BY $order,k LIMIT 20 OFFSET ?",q.args+offset.toString()).use{c->buildList{while(c.moveToNext())add(c.card())}}
+        val order=when(sort){"za"->"title COLLATE NOCASE DESC";"new"->"g.first_added DESC";"old"->"g.first_added ASC";else->"title COLLATE NOCASE ASC"}
+        return readableDatabase.rawQuery(q.sql+" ORDER BY $order,f.k LIMIT 20 OFFSET ?",q.args+offset.toString()).use{c->buildList{while(c.moveToNext())add(c.card())}}
     }
     fun count(series:Boolean,sourceId:String?,search:String,collectionKey:String?=null):Int{
         val q=cardQuery(series,sourceId,search,collectionKey)
@@ -191,7 +215,14 @@ internal class LibraryDb private constructor(context:Context) : SQLiteOpenHelper
         val clause=if(sourceId==null)"" else " AND f.source_id=?"
         return readableDatabase.rawQuery("""SELECT f.source_id,f.target,f.relative,f.filename,f.k,f.season,f.episode,f.size,s.name,COALESCE(p.position,0)
              FROM files f JOIN sources s ON s.id=f.source_id LEFT JOIN progress p ON p.target=f.target
-             WHERE f.k=?$clause ORDER BY COALESCE(f.season,0),COALESCE(f.episode,0),f.filename COLLATE NOCASE""",args).use{c->
+             WHERE f.k IN (
+                 SELECT b.k FROM titles a JOIN titles b
+                 ON a.k=b.k OR (
+                     a.tmdb_id>0 AND a.tmdb_id=b.tmdb_id
+                     AND a.series=b.series
+                 )
+                 WHERE a.k=?
+             )$clause ORDER BY COALESCE(f.season,0),COALESCE(f.episode,0),f.filename COLLATE NOCASE""",args).use{c->
             buildList{while(c.moveToNext())add(LibraryFile(c.s(0),c.s(1),c.s(2),c.s(3),c.s(4),c.ni(5),c.ni(6),c.l(7),c.s(8),c.l(9)))}
         }
     }
