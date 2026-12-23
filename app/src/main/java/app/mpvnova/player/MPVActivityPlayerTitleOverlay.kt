@@ -20,6 +20,18 @@ internal fun MPVActivity.updatePlayerTitleOverlay() {
     applyPlayerTitleStyle()
     if (wasHidden || contentChanged || styleChanged) {
         updatePlayerTitleWidth()
+        val width = mpvGetPropertyInt("width") ?: 0
+        val height = mpvGetPropertyInt("height") ?: 0
+        val codec = mpvGetPropertyString("video-codec").orEmpty().trim()
+            .takeIf { it.isNotBlank() && it.length <= 18 }
+            ?.uppercase(java.util.Locale.ROOT)
+        val info = listOfNotNull(
+            if (width > 0 && height > 0) "${width} × ${height}" else null,
+            codec,
+        ).joinToString("  ·  ")
+        binding.rzVideoInfo.setTextIfChanged(info)
+        binding.rzVideoInfo.maxWidth = binding.playerTitlePrimary.maxWidth
+        binding.rzVideoInfo.setVisibilityIfChanged(if (info.isBlank()) View.GONE else View.VISIBLE)
     }
     binding.playerTitleOverlay.alpha = 1f
     binding.playerTitleOverlay.setVisibilityIfChanged(View.VISIBLE)

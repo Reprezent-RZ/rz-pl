@@ -54,8 +54,9 @@ internal fun MPVActivity.pickDecoder() {
     showWidePlayerDialog(
         dialog,
         PlayerDialogLayout(
-            widthFraction = 0.62f,
-            maxWidthDp = 760f,
+            widthFraction = 0.52f,
+            maxWidthDp = 600f,
+            gravity = android.view.Gravity.END or android.view.Gravity.CENTER_VERTICAL,
         )
     )
 }

@@ -27,6 +27,7 @@ internal class MpvNovaApplication : Application() {
         val prefs = getDefaultSharedPreferences(this).apply {
             migrateRetiredPreferences()
             migratePreferredSubtitleOptIn()
+            migrateRzModernAppearance()
         }
         // RZ: apply the verified direct rendering profile only on a fresh TV installation.
         val isTv = packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK) ||

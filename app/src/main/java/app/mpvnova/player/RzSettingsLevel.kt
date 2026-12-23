@@ -26,7 +26,7 @@ internal fun rzSettingsCategoryVisible(category: SettingsCategory, level: RzSett
     RzSettingsLevel.MEDIUM -> category !in setOf(SettingsCategory.DEVELOPER, SettingsCategory.SUPPORT_DIAGNOSTICS)
     RzSettingsLevel.BASIC -> category in setOf(
         SettingsCategory.GENERAL, SettingsCategory.AUDIO, SettingsCategory.SUBTITLES,
-        SettingsCategory.VIDEO, SettingsCategory.PLAYER_UI, SettingsCategory.APPEARANCE,
+        SettingsCategory.VIDEO, SettingsCategory.PLAYER_UI,
         SettingsCategory.APP_UPDATES, SettingsCategory.ABOUT_MPVNOVA,
     )
 }
@@ -40,6 +40,7 @@ internal fun applyRzSettingsLevel(screen: PreferenceGroup, context: Context, res
         "seek_keys_use_inputconf", "gpu_next", "hi10p_fallback", "shield_decoder_fallback",
         "mpeg2_software_fallback", "autopause_hi10p", "ass_rendering_mode",
         "rz_diagnostics", "rz_developer", "tmdb_read_token",
+        "top_actions_in_playerbar", "dpad_up_jumps_to_top_controls", "reset_player_ui_settings",
     )
     val basicKeys = when(resource) {
         R.xml.pref_general -> setOf("rz_ui_language", "save_position", "local_auto_next",

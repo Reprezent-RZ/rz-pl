@@ -27,20 +27,13 @@
             android:orientation="vertical">
 
         <TextView
-            style="@style/MpvTv.TextSmallCaps"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/mpv_activity"
-            android:textColor="?attr/mpvAccentHot" />
-
-        <TextView
             android:id="@+id/pickerTitle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
             android:letterSpacing="-0.01"
             android:textColor="@color/tv_text"
-            android:textSize="24sp"
+            android:textSize="22sp"
             android:textStyle="bold"
             tools:text="Audio" />
 

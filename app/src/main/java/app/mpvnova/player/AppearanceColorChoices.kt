@@ -16,7 +16,7 @@ internal val appearanceColorChoices = listOf(
     AppearanceColorChoice("nova", R.string.appearance_theme_white, Color.WHITE),
     AppearanceColorChoice("crimson", R.string.appearance_theme_crimson, Color.rgb(232, 84, 98)),
     AppearanceColorChoice("coral", R.string.appearance_theme_coral, Color.rgb(238, 122, 90)),
-    AppearanceColorChoice("amber", R.string.appearance_theme_amber, Color.rgb(240, 157, 56)),
+    AppearanceColorChoice("amber", R.string.appearance_theme_amber, Color.rgb(255, 138, 36)),
     AppearanceColorChoice("gold", R.string.appearance_theme_gold, Color.rgb(235, 192, 76)),
     AppearanceColorChoice("copper", R.string.appearance_theme_copper, Color.rgb(198, 130, 75)),
     AppearanceColorChoice("lime", R.string.appearance_theme_lime, Color.rgb(168, 186, 70)),

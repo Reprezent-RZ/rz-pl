@@ -311,7 +311,11 @@ internal class MediaPickerDialog {
     }
 
     private fun updateListLayoutParams(options: Options, hasFilters: Boolean) {
-        val listMinHeight = Utils.convertDp(binding.root.context, TRACK_LIST_MIN_HEIGHT_DP)
+        val context = binding.root.context
+        val listMinHeight = minOf(
+            Utils.convertDp(context, TRACK_LIST_MIN_HEIGHT_DP),
+            (context.resources.displayMetrics.heightPixels * 0.50f).roundToInt(),
+        )
         val targetHeight = if (hasFilters) 0 else listMinHeight
         val targetWeight = if (hasFilters) 1f else 0f
         val listLp = binding.list.layoutParams as android.widget.LinearLayout.LayoutParams
@@ -592,23 +596,40 @@ private fun DialogMediaPickerBinding.configureResponsiveSizing(
     if (showFilters || showSubFilters) {
         val trackHeight = (metrics.heightPixels * FILTER_TRACK_HEIGHT_RATIO).roundToInt()
             .coerceAtMost(Utils.convertDp(context, FILTER_TRACK_MAX_HEIGHT_DP))
-            .coerceAtLeast(Utils.convertDp(context, FILTER_TRACK_MIN_HEIGHT_DP))
-        val sideWidth = if (metrics.widthPixels < Utils.convertDp(context, COMPACT_LAYOUT_WIDTH_DP)) {
-            Utils.convertDp(context, COMPACT_SIDE_PANEL_WIDTH_DP)
+            .coerceAtLeast(minOf(Utils.convertDp(context, FILTER_TRACK_MIN_HEIGHT_DP),
+                (metrics.heightPixels * 0.38f).roundToInt()))
+        val dialogWidth = if (context.rzIsTv()) {
+            minOf((metrics.widthPixels * 0.78f).roundToInt(), Utils.convertDp(context, 1080f))
         } else {
-            Utils.convertDp(context, REGULAR_SIDE_PANEL_WIDTH_DP)
+            (metrics.widthPixels - Utils.convertDp(context, 24f)).coerceAtLeast(1)
         }
+        val sideWidth = minOf(
+            Utils.convertDp(context, REGULAR_SIDE_PANEL_WIDTH_DP),
+            (dialogWidth * 0.43f).roundToInt(),
+        )
 
-        val targetContentHeight = trackHeight + headerPad
+        val stacked = !context.rzIsTv() &&
+            context.resources.configuration.screenWidthDp < 520 &&
+            metrics.heightPixels > metrics.widthPixels
+        val targetContentHeight = if (stacked) (metrics.heightPixels * 0.82f).roundToInt()
+            else minOf(trackHeight + headerPad, (metrics.heightPixels * 0.82f).roundToInt())
         if (contentRow.layoutParams.height != targetContentHeight) {
             contentRow.layoutParams = contentRow.layoutParams.apply { height = targetContentHeight }
         }
-        val sideLp = sidePanel.layoutParams
-        if (sideLp.width != sideWidth || sideLp.height != ViewGroup.LayoutParams.MATCH_PARENT) {
-            sideLp.width = sideWidth
-            sideLp.height = ViewGroup.LayoutParams.MATCH_PARENT
-            sidePanel.layoutParams = sideLp
-        }
+        contentRow.orientation = if (stacked) android.widget.LinearLayout.VERTICAL else android.widget.LinearLayout.HORIZONTAL
+        val trackColumn = contentRow.getChildAt(0)
+        val columnLp = trackColumn.layoutParams as android.widget.LinearLayout.LayoutParams
+        columnLp.width = if (stacked) ViewGroup.LayoutParams.MATCH_PARENT else 0
+        columnLp.height = if (stacked) 0 else ViewGroup.LayoutParams.MATCH_PARENT
+        columnLp.weight = 1f
+        trackColumn.layoutParams = columnLp
+        val sideLp = sidePanel.layoutParams as android.widget.LinearLayout.LayoutParams
+        sideLp.width = if (stacked) ViewGroup.LayoutParams.MATCH_PARENT else sideWidth
+        sideLp.height = if (stacked) 0 else ViewGroup.LayoutParams.MATCH_PARENT
+        sideLp.weight = if (stacked) 1f else 0f
+        sideLp.marginStart = if (stacked) 0 else Utils.convertDp(context, 14f)
+        sideLp.topMargin = if (stacked) Utils.convertDp(context, 8f) else 0
+        sidePanel.layoutParams = sideLp
         if (filterScroll.layoutParams.height != ViewGroup.LayoutParams.MATCH_PARENT) {
             filterScroll.layoutParams = filterScroll.layoutParams.apply {
                 height = ViewGroup.LayoutParams.MATCH_PARENT

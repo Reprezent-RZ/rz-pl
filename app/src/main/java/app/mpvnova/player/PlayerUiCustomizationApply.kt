@@ -248,6 +248,12 @@ private fun MPVActivity.applySeekbarPosition(position: PlayerSeekbarPosition) {
     val contentIndex = parent.indexOfChild(content)
     val targetIndex = if (position == PlayerSeekbarPosition.ABOVE) contentIndex else contentIndex + 1
     parent.addView(seekbar, targetIndex.coerceIn(0, parent.childCount))
+    // Keep the split timestamps directly above the timeline when it is repositioned.
+    val time = binding.playbackTimeGroup
+    if (time.parent === parent) {
+        parent.removeView(time)
+        parent.addView(time, parent.indexOfChild(seekbar))
+    }
 }
 
 private fun MPVActivity.applyPlayerControlLayout(style: PlayerUiCustomization) {
@@ -264,7 +270,17 @@ private fun MPVActivity.applyPlayerControlLayout(style: PlayerUiCustomization) {
     for (index in 0 until binding.controlsButtonGroup.childCount) {
         val child = binding.controlsButtonGroup.getChildAt(index)
         val isIcon = child is ShadowImageButton
-        val targetWidth = ((if (isIcon) metrics.iconWidthDp else metrics.textWidthDp) * density).toInt()
+        val wideLabels = resources.configuration.screenWidthDp * style.widthPercent / 100 >= 880 &&
+            style.controlSize != PlayerControlSize.LARGE
+        val label = if (wideLabels) when (child.id) {
+            R.id.cycleAudioBtn -> getString(R.string.rz_glass_audio)
+            R.id.cycleSubsBtn -> getString(R.string.rz_glass_subtitles)
+            R.id.rzAspectBtn -> getString(R.string.rz_glass_aspect)
+            R.id.rzMoreBtn -> getString(R.string.rz_glass_more)
+            else -> null
+        } else null
+        val labelWidth = (child as? ShadowImageButton)?.setRzLabel(label) ?: 0
+        val targetWidth = ((if (isIcon) metrics.iconWidthDp else metrics.textWidthDp) * density).toInt() + labelWidth
         if (child.minimumWidth != targetWidth) child.minimumWidth = targetWidth
         if (child.minimumHeight != targetHeight) child.minimumHeight = targetHeight
         if (child.paddingLeft != targetPadding || child.paddingTop != targetPadding) {
@@ -290,21 +306,50 @@ private fun MPVActivity.applyPlayerTimeLayout(style: PlayerUiCustomization) {
     val row = binding.controlsContentRow
     val controls = (binding.controlsButtonGroup.parent as? android.widget.HorizontalScrollView) ?: binding.controlsButtonGroup
     val time = binding.playbackTimeGroup
-    val expected = if (style.timePosition == PlayerTimePosition.START) {
-        listOf(time, controls)
-    } else {
-        listOf(controls, time)
-    }
-    val current = (0 until row.childCount).map(row::getChildAt)
-    if (current != expected) {
-        row.removeAllViews()
-        expected.forEach(row::addView)
-    }
-
+    val plain = style.timePresentation == PlayerTimePresentation.PLAIN
+    val panel = binding.controls
+    val separator = time.getChildAt(1) as TextView
     val gap = (style.timeControlGapDp * resources.displayMetrics.density).toInt()
+    if (plain) {
+        if (time.parent !== panel) {
+            (time.parent as ViewGroup).removeView(time)
+            panel.addView(time, panel.indexOfChild(binding.playbackSeekbar),
+                LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        }
+        time.gravity = Gravity.END or Gravity.CENTER_VERTICAL
+        separator.text = ""
+        separator.updateLayoutParams<LinearLayout.LayoutParams> {
+            width = 0
+            weight = 1f
+        }
+        binding.playbackPositionTxt.gravity = Gravity.START or Gravity.CENTER_VERTICAL
+        binding.playbackDurationTxt.gravity = Gravity.END or Gravity.CENTER_VERTICAL
+    } else {
+        val expected = if (style.timePosition == PlayerTimePosition.START) {
+            listOf(time, controls)
+        } else {
+            listOf(controls, time)
+        }
+        val current = (0 until row.childCount).map(row::getChildAt)
+        if (current != expected) {
+            if (time.parent === panel) panel.removeView(time)
+            row.removeAllViews()
+            time.layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            expected.forEach(row::addView)
+        }
+        time.gravity = Gravity.CENTER_VERTICAL
+        separator.setText(R.string.player_time_separator)
+        separator.updateLayoutParams<LinearLayout.LayoutParams> {
+            width = ViewGroup.LayoutParams.WRAP_CONTENT
+            weight = 0f
+        }
+        binding.playbackPositionTxt.gravity = Gravity.CENTER
+        binding.playbackDurationTxt.gravity = Gravity.CENTER
+    }
     controls.updateLayoutParams<LinearLayout.LayoutParams> {
-        marginStart = if (style.timePosition == PlayerTimePosition.START) gap else 0
-        marginEnd = if (style.timePosition == PlayerTimePosition.END) gap else 0
+        marginStart = if (!plain && style.timePosition == PlayerTimePosition.START) gap else 0
+        marginEnd = if (!plain && style.timePosition == PlayerTimePosition.END) gap else 0
     }
     applyTimePresentation(style.timePresentation)
     renderPlayerBarTime(psc.positionSec, psc.durationSec)

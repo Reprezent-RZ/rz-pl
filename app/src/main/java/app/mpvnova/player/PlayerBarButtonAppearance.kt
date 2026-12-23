@@ -28,7 +28,7 @@ internal fun MPVActivity.playerBarButtonBackground(
         style.buttonFocusEnlargementPercent != DEFAULT_PLAYER_BAR_SCALE_PERCENT ||
         AppearanceTheme.currentCustomization(this).customAccentHex != null
     val background = if (customFocus) {
-        val focused = playerBarFocusDrawable(style, image != null)
+        val focused = playerBarFocusDrawable(style)
         StateListDrawable().apply {
             addState(intArrayOf(-android.R.attr.state_enabled), original)
             addState(intArrayOf(android.R.attr.state_focused), focused)
@@ -62,14 +62,14 @@ internal fun MPVActivity.playerBarButtonBackground(
     return PlayerBarIconBackground(background, image, iconPercent, style.buttonFocusEnlargementPercent)
 }
 
-private fun MPVActivity.playerBarFocusDrawable(style: PlayerUiCustomization, isIcon: Boolean): Drawable {
+private fun MPVActivity.playerBarFocusDrawable(style: PlayerUiCustomization): Drawable {
     val density = resources.displayMetrics.density
     val opacity = style.buttonFocusHighlightOpacityPercent / MAX_PERCENT.toFloat()
     fun Int.withHighlightOpacity(): Int = Color.argb(
         (Color.alpha(this) * opacity).toInt(), Color.red(this), Color.green(this), Color.blue(this),
     )
     val outer = GradientDrawable().apply {
-        shape = if (isIcon) GradientDrawable.OVAL else GradientDrawable.RECTANGLE
+        shape = GradientDrawable.RECTANGLE
         cornerRadius = FOCUS_OUTER_RADIUS_DP * density
         setColor(themedColor(R.attr.mpvFocusWashSoft, R.color.tv_surface_soft).withHighlightOpacity())
     }
@@ -79,7 +79,7 @@ private fun MPVActivity.playerBarFocusDrawable(style: PlayerUiCustomization, isI
         GradientDrawable.Orientation.TOP_BOTTOM,
         intArrayOf(washStart, washEnd),
     ).apply {
-        shape = if (isIcon) GradientDrawable.OVAL else GradientDrawable.RECTANGLE
+        shape = GradientDrawable.RECTANGLE
         cornerRadius = FOCUS_INNER_RADIUS_DP * density
         setStroke(
             (style.buttonFocusOutlineWidthDp * density).toInt(),

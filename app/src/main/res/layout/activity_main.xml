@@ -9,12 +9,13 @@
     android:orientation="horizontal"
     tools:context=".MainActivity">
 
-    <!-- Landscape / TV left navigation rail (borderless directly on canvas) -->
+    <!-- Shared glass navigation surface; compact layout uses the same style. -->
     <LinearLayout
         android:id="@+id/shellRailColumn"
         android:layout_width="0dp"
         android:layout_height="match_parent"
         android:layout_weight="0.25"
+        android:background="@drawable/bg_tv_panel_card"
         android:orientation="vertical"
         android:paddingStart="16dp"
         android:paddingTop="24dp"
@@ -130,6 +131,7 @@
         android:id="@+id/shellCompactTopBar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:background="@drawable/bg_tv_panel_card"
         android:orientation="vertical"
         android:paddingStart="16dp"
         android:paddingTop="12dp"

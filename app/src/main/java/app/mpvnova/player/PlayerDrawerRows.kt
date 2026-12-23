@@ -410,7 +410,6 @@ internal fun MPVActivity.buildPlayerDrawerRows(tab: DrawerTab): List<PlayerDrawe
         PlayerDrawerAction.SUB_DELAY, PlayerDrawerAction.PLAYLIST, PlayerDrawerAction.PLAYBACK_SPEED,
         PlayerDrawerAction.CHAPTER_PICKER, PlayerDrawerAction.CHAPTER_PREV, PlayerDrawerAction.CHAPTER_NEXT,
         PlayerDrawerAction.SEGMENT_SKIPPING, PlayerDrawerAction.SEEK_STEP, PlayerDrawerAction.BACKGROUND_PLAY,
-        PlayerDrawerAction.APPEARANCE_COLORS,
     )
     val basicPrefs = setOf(
         PlayerDrawerPreference.DECODER_AUTO_FALLBACK, PlayerDrawerPreference.SAVE_POSITION,

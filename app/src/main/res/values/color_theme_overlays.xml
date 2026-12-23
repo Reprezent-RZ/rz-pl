@@ -79,24 +79,24 @@
         <item name="mpvChipEnd">#10EE7A5A</item>
     </style>
     <style name="MpvThemeOverlay.Accent.Amber">
-        <item name="colorPrimary">#FFF09D38</item>
-        <item name="colorPrimaryDark">#FFB36A16</item>
-        <item name="colorPrimaryInverse">#FFFFBC66</item>
-        <item name="colorAccent">#FFFFBC66</item>
-        <item name="colorSecondary">#FFFFBC66</item>
-        <item name="mpvAccent">#FFF09D38</item>
-        <item name="mpvAccentHot">#FFFFBC66</item>
-        <item name="mpvAccentDeep">#FFB36A16</item>
-        <item name="mpvFilterActiveIcon">#FFFFBC66</item>
-        <item name="mpvStrokeFocus">#FFFFBC66</item>
-        <item name="mpvFocusWash">#2EF09D38</item>
-        <item name="mpvFocusWashSoft">#16F09D38</item>
-        <item name="mpvWindowGlowStart">#26F09D38</item>
+        <item name="colorPrimary">#FFFF8A24</item>
+        <item name="colorPrimaryDark">#FFB85A0A</item>
+        <item name="colorPrimaryInverse">#FFFF9B42</item>
+        <item name="colorAccent">#FFFF9B42</item>
+        <item name="colorSecondary">#FFFF9B42</item>
+        <item name="mpvAccent">#FFFF8A24</item>
+        <item name="mpvAccentHot">#FFFF9B42</item>
+        <item name="mpvAccentDeep">#FFB85A0A</item>
+        <item name="mpvFilterActiveIcon">#FFFF9B42</item>
+        <item name="mpvStrokeFocus">#FFFF9B42</item>
+        <item name="mpvFocusWash">#2EFF8A24</item>
+        <item name="mpvFocusWashSoft">#16FF8A24</item>
+        <item name="mpvWindowGlowStart">#26FF8A24</item>
         <item name="mpvWindowGlowEnd">#00000000</item>
-        <item name="mpvWindowGlowAltStart">#16FFBC66</item>
+        <item name="mpvWindowGlowAltStart">#16FF9B42</item>
         <item name="mpvWindowGlowAltEnd">#00000000</item>
-        <item name="mpvChipStart">#1EFFBC66</item>
-        <item name="mpvChipEnd">#10F09D38</item>
+        <item name="mpvChipStart">#1EFF9B42</item>
+        <item name="mpvChipEnd">#10FF8A24</item>
     </style>
     <style name="MpvThemeOverlay.Accent.Gold">
         <item name="colorPrimary">#FFEBC04C</item>
@@ -632,7 +632,7 @@
         <item name="mpvSurfaceEnd">#F21A1715</item>
         <item name="mpvSurfaceAltStart">#B82E2A26</item>
         <item name="mpvSurfaceAltEnd">#A8211E1C</item>
-        <item name="mpvSurfaceSoft">#12F09D38</item>
+        <item name="mpvSurfaceSoft">#12FF8A24</item>
         <item name="mpvSurfaceStrongStart">#F22C2723</item>
         <item name="mpvSurfaceStrongEnd">#EC1C1918</item>
         <item name="mpvHeroStart">#EA362F2A</item>
@@ -974,7 +974,7 @@
         <item name="mpvSurfaceEnd">#F2291E12</item>
         <item name="mpvSurfaceAltStart">#B4453421</item>
         <item name="mpvSurfaceAltEnd">#A42F2418</item>
-        <item name="mpvSurfaceSoft">#16F09D38</item>
+        <item name="mpvSurfaceSoft">#16FF8A24</item>
         <item name="mpvSurfaceStrongStart">#F2493620</item>
         <item name="mpvSurfaceStrongEnd">#EC2B2116</item>
         <item name="mpvHeroStart">#EA564026</item>
@@ -1298,8 +1298,8 @@
         <item name="mpvStrokeStrong">#52FF9E82</item>
     </style>
     <style name="MpvThemeOverlay.BorderAccent.Amber">
-        <item name="mpvStroke">#30FFBC66</item>
-        <item name="mpvStrokeStrong">#52FFBC66</item>
+        <item name="mpvStroke">#30FF9B42</item>
+        <item name="mpvStrokeStrong">#52FF9B42</item>
     </style>
     <style name="MpvThemeOverlay.BorderAccent.Gold">
         <item name="mpvStroke">#30FFD875</item>
@@ -1407,12 +1407,12 @@
         <item name="mpvFocusWashSoft">#24EE7A5A</item>
     </style>
     <style name="MpvThemeOverlay.FocusWashSubtle.Amber">
-        <item name="mpvFocusWash">#1AF09D38</item>
-        <item name="mpvFocusWashSoft">#0CF09D38</item>
+        <item name="mpvFocusWash">#1AFF8A24</item>
+        <item name="mpvFocusWashSoft">#0CFF8A24</item>
     </style>
     <style name="MpvThemeOverlay.FocusWashVivid.Amber">
-        <item name="mpvFocusWash">#44F09D38</item>
-        <item name="mpvFocusWashSoft">#24F09D38</item>
+        <item name="mpvFocusWash">#44FF8A24</item>
+        <item name="mpvFocusWashSoft">#24FF8A24</item>
     </style>
     <style name="MpvThemeOverlay.FocusWashSubtle.Gold">
         <item name="mpvFocusWash">#1AEBC04C</item>

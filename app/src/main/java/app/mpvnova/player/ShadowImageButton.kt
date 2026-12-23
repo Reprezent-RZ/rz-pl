@@ -224,9 +224,43 @@ open class ShadowImageButton @JvmOverloads constructor(
             if (isShown) invalidate()
         }
 
+    private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.WHITE
+        textSize = 12f * resources.displayMetrics.scaledDensity
+        typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
+    }
+    private var rzLabel: String? = null
+
+    /** Added minimum width for the short label; zero for compact/phone controls. */
+    internal fun setRzLabel(label: String?): Int {
+        if (rzLabel != label) {
+            rzLabel = label
+            invalidate()
+        }
+        return if (label == null) 0 else
+            (labelPaint.measureText(label) + 10f * resources.displayMetrics.density).roundToInt()
+    }
+
     override fun onDraw(canvas: Canvas) {
+        val label = rzLabel?.let {
+            if (id == R.id.rzMoreBtn && tag == true) context.getString(R.string.rz_glass_back) else it
+        }
+        if (label == null) {
+            if (outlineAndShadowEnabled) iconPainter.draw(canvas)
+            super.onDraw(canvas)
+            return
+        }
+        val labelWidth = labelPaint.measureText(label)
+        val gap = 6f * resources.displayMetrics.density
+        val save = canvas.save()
+        canvas.translate(-(labelWidth + gap) / 2f, 0f)
         if (outlineAndShadowEnabled) iconPainter.draw(canvas)
         super.onDraw(canvas)
+        canvas.restoreToCount(save)
+        val iconWidth = 24f * resources.displayMetrics.density
+        val x = width / 2f + (iconWidth + gap - labelWidth) / 2f
+        val y = height / 2f - (labelPaint.ascent() + labelPaint.descent()) / 2f
+        canvas.drawText(label, x, y, labelPaint)
     }
 
     override fun onDetachedFromWindow() {

@@ -63,10 +63,10 @@ internal fun MPVActivity.applyRzControlPage() {
         )
     } else {
         listOf(
-            binding.playBtn,
-            binding.rzStopBtn,
             binding.rzRewindBtn,
+            binding.playBtn,
             binding.rzForwardBtn,
+            binding.rzStopBtn,
             binding.cycleAudioBtn,
             binding.cycleSubsBtn,
             binding.rzAspectBtn,

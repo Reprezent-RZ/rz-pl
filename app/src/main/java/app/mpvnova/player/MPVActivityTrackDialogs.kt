@@ -128,6 +128,7 @@ internal fun MPVActivity.pickAudio(
         PlayerDialogLayout(
             widthFraction = 0.78f,
             maxWidthDp = 1080f,
+            gravity = android.view.Gravity.END or android.view.Gravity.CENTER_VERTICAL,
         )
     )
     dialog.window?.decorView?.post {
@@ -199,6 +200,7 @@ internal fun MPVActivity.pickSub(
         PlayerDialogLayout(
             widthFraction = 0.78f,
             maxWidthDp = 1080f,
+            gravity = android.view.Gravity.END or android.view.Gravity.CENTER_VERTICAL,
         )
     )
     dialog.window?.decorView?.post {
