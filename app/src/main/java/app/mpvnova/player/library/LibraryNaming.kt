@@ -33,7 +33,11 @@ internal object LibraryNaming {
             ?:sourceFolder.takeIf(::explicitCollection)
         // Movie folders with multiple distinct titles become collections only in the database.
         // For series, do not treat ordinary show folders as film collections.
-        val collection=explicit?.let(::collectionLabel)?:if(!series) meaningful.firstOrNull()?.let(::collectionLabel) else null
+        val collection=explicit?.let(::collectionLabel)?:if(!series) meaningful.firstOrNull()?.let(::collectionLabel) else {
+            val hierarchy=meaningful.takeWhile{seasonNumber(it)==null}
+            if(hierarchy.size>=2)collectionLabel(hierarchy.first())
+            else sourceFolder.takeIf{it.isNotBlank()&&!category(it)&&seasonNumber(it)==null}?.let(::collectionLabel)
+        }
         val marker=episodePattern.find(raw)
         var season=marker?.groupValues?.let{it[1].ifBlank{it[3]}.toIntOrNull()}
         var episode=marker?.groupValues?.let{it[2].ifBlank{it[4]}.toIntOrNull()}
@@ -47,7 +51,12 @@ internal object LibraryNaming {
         // produce a separate series card. If selected root is itself a show, use its name.
         val showParents=(if(seasonIndex>=0)meaningful.take(seasonIndex) else meaningful)
             .filterNot{explicitCollection(it)||seasonNumber(it)!=null}
-        val showFolder=showParents.lastOrNull{!episodePattern.containsMatchIn(it)&&!Regex("""^\d+$""").matches(it)}
+        val preferredFolder=when{
+            showParents.size==1->showParents.single()
+            seasonIndex>=0->showParents.lastOrNull()
+            else->showParents.lastOrNull{!episodePattern.containsMatchIn(it)&&(!episodeOnly.containsMatchIn(it)||it==showParents.firstOrNull())}
+        }
+        val showFolder=preferredFolder
             ?:sourceFolder.takeIf{it.isNotBlank()&&!category(it)&&!explicitCollection(it)&&seasonNumber(it)==null}
         val markerTitle=marker?.let{clean(raw.substring(0,it.range.first))}?.takeIf{it.isNotBlank()}
         val base=if(series) showFolder?:markerTitle?:raw else raw

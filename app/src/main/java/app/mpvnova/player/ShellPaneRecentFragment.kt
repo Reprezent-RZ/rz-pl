@@ -280,12 +280,12 @@ internal class ShellPaneRecentFragment :
         if(LibraryDb.enabled(context))recentWorker.execute{runCatching{LibraryDb.get(context).clearProgress(item.launchTarget)};LibrarySync.request(context,true)}
         RecentHistoryStore.removeAsync(context, item.id) { remaining ->
             if (!isAdded || _binding == null) return@removeAsync
-            items = remaining
+            items = items.filterNot{it.launchTarget==item.launchTarget}
             renderItems()
-            if (remaining.isEmpty()) {
+            if (items.isEmpty()) {
                 binding.shellRecentEmptyStorageBtn.requestFocus()
             } else {
-                val targetIndex = removedIndex.coerceAtMost(remaining.lastIndex)
+                val targetIndex = removedIndex.coerceAtMost(items.lastIndex)
                 binding.shellRecentList.post {
                     _binding?.shellRecentList
                         ?.findViewHolderForAdapterPosition(targetIndex)

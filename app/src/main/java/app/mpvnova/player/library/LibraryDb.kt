@@ -56,7 +56,7 @@ internal class LibraryDb private constructor(context:Context) : SQLiteOpenHelper
         // Retain the prior index and progress until a complete re-scan rekeys series.
         db.execSQL("UPDATE sources SET last_scan=0")
         db.execSQL("""CREATE VIEW library_membership AS
-            WITH folders AS (SELECT f.folder_collection AS ck FROM files f JOIN collections c ON c.k=f.folder_collection AND c.hidden=0 WHERE f.folder_collection IS NOT NULL GROUP BY f.folder_collection HAVING COUNT(DISTINCT f.k)>=2),
+            WITH folders AS (SELECT f.folder_collection AS ck FROM files f JOIN titles t ON t.k=f.k JOIN collections c ON c.k=f.folder_collection AND c.hidden=0 WHERE f.folder_collection IS NOT NULL GROUP BY f.folder_collection HAVING COUNT(DISTINCT f.k)>=2 AND MIN(t.series)=0),
             folder_members AS (SELECT f.k,MIN(f.folder_collection) AS ck FROM files f JOIN folders g ON g.ck=f.folder_collection GROUP BY f.k),
             tmdb_groups AS (SELECT t.auto_collection AS ck FROM titles t JOIN collections c ON c.k=t.auto_collection AND c.hidden=0 WHERE EXISTS(SELECT 1 FROM files f WHERE f.k=t.k) GROUP BY t.auto_collection HAVING COUNT(*)>=2)
             SELECT t.k,CASE WHEN m.title_key IS NOT NULL THEN (SELECT c.k FROM collections c WHERE c.k=m.collection_key AND c.hidden=0)
@@ -89,7 +89,7 @@ internal class LibraryDb private constructor(context:Context) : SQLiteOpenHelper
     fun insertBatch(source:LibrarySource, files:List<ScanFile>, generation:Long) {
         val db=writableDatabase
         db.beginTransaction();try {
-            if (!db.rawQuery("SELECT 1 FROM sources WHERE id=?",arrayOf(source.id)).use {it.moveToFirst()}) return
+            if (!db.rawQuery("SELECT 1 FROM sources WHERE id=? AND location=? AND root=? AND series=?",arrayOf(source.id,source.location,source.root,if(source.series)"1" else "0")).use {it.moveToFirst()}) return
             for(f in files) {
                 val sourceFolder=(if(source.kind=="network")source.root else source.location).trimEnd('/').substringAfterLast('/').substringAfterLast(':').ifBlank{source.name}
                 val n=LibraryNaming.parse(f.name,f.relative,source.series,sourceFolder)
@@ -113,6 +113,7 @@ internal class LibraryDb private constructor(context:Context) : SQLiteOpenHelper
     }
     fun finishScan(source:LibrarySource,generation:Long) {
         val db=writableDatabase;db.beginTransaction();try{
+            if(!db.rawQuery("SELECT 1 FROM sources WHERE id=? AND location=? AND root=? AND series=?",arrayOf(source.id,source.location,source.root,if(source.series)"1" else "0")).use{it.moveToFirst()})return
             db.delete("files","source_id=? AND seen<>?",arrayOf(source.id,generation.toString()))
             db.execSQL("UPDATE sources SET online=1,last_scan=? WHERE id=?",arrayOf<Any?>(generation,source.id))
             cleanup(db);db.setTransactionSuccessful()
@@ -135,8 +136,9 @@ internal class LibraryDb private constructor(context:Context) : SQLiteOpenHelper
              WHERE c.hidden=0 GROUP BY c.k HAVING COUNT(b.k)>0 OR (c.custom=1 AND ${if(sourceId==null) "1" else "0"}=1)
         """ else ""
         val filter=if(search.isNotBlank()){
-            args.add("%"+search.replace("\\","\\\\").replace("%","\\%").replace("_","\\_")+"%")
-            " WHERE title LIKE ? ESCAPE '\\'"
+            val term="%"+search.replace("\\","\\\\").replace("%","\\%").replace("_","\\_")+"%"
+            args.add(term);args.add(term)
+            " WHERE title LIKE ? ESCAPE '\\' OR (collection=1 AND EXISTS(SELECT 1 FROM library_membership m JOIN titles t ON t.k=m.k JOIN base b ON b.k=t.k WHERE m.ck=result.k AND t.title LIKE ? ESCAPE '\\'))"
         }else ""
         val sql="""WITH base AS (SELECT f.k,t.series,COUNT(DISTINCT f.target) n,MAX(s.online) online,MIN(f.added) added
                 FROM files f JOIN titles t ON t.k=f.k JOIN sources s ON s.id=f.source_id$sourceFilter GROUP BY f.k),

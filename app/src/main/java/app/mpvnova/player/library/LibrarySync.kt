@@ -95,7 +95,11 @@ internal object LibrarySync {
                 "list"->p.edit().putBoolean("list",value=="true").apply()
                 else->throw IOException("Unknown setting")
             }
-            "edit","collection","member","progress"->db.applySyncRecord(key,value)
+            "progress"->{
+                db.applySyncRecord(key,value)
+                if(value==null)app.mpvnova.player.RecentHistoryStore.remove(ctx,key.substringAfter(':'))
+            }
+            "edit","collection","member"->db.applySyncRecord(key,value)
             else->throw IOException("Unknown sync record")
         }
     }

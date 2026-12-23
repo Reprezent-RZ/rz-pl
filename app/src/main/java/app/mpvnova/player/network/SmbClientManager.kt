@@ -121,12 +121,12 @@ internal object SmbClientManager {
                         val count=minOf(bytes.size-offset,256*1024)
                         val n=file.write(bytes,offset.toLong(),offset,count)
                         if(n<=0)throw IOException("Incomplete sync write")
-                        offset+=n
+                        offset+=n.toInt()
                     }
                     file.flush()
                     file.rename(state,true)
                 }
-            }finally{if(share.fileExists(temp))runCatching{share.rm(temp)}}
+            }finally{runCatching{if(share.fileExists(temp))share.rm(temp)}}
         }
     }
     fun testConnection(server: NetworkServer): NetworkTestResult {
