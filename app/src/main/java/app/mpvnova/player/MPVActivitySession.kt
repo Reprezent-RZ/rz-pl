@@ -2,6 +2,7 @@ package app.mpvnova.player
 
 import android.app.ForegroundServiceStartNotAllowedException
 import android.content.Intent
+import app.mpvnova.player.library.LibraryProgress
 import app.mpvnova.player.network.NetworkStreamProxy
 import android.util.Log
 import android.os.Build
@@ -243,6 +244,7 @@ internal fun MPVActivity.recordRecentHistoryProgress(
         rawDurationMs = rawDurationMs,
     )
     val item = buildRecentHistoryItem(origin, positionMs, rawDurationMs) ?: return
+    LibraryProgress.record(applicationContext, item.launchTarget, if (completed) 0L else positionMs, rawDurationMs)
     if (fromEndFile) {
         playbackSession.recentHistoryEndRecorded = true
     } else if (allowDuringFinish) {

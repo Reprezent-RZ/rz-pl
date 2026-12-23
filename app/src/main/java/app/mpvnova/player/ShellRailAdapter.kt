@@ -127,6 +127,7 @@ internal object ShellMainCatalog {
 
     val entries: List<MainDescriptor> = listOf(
         MainDescriptor(MainSection.RECENT, R.string.rz_minimal_home, R.drawable.ic_rz_minimal_home),
+        MainDescriptor(MainSection.LIBRARY, R.string.rz_library_nav, R.drawable.ic_rz_library),
         MainDescriptor(MainSection.STORAGE, R.string.shell_nav_storage, R.drawable.ic_rz_minimal_files),
         MainDescriptor(MainSection.NETWORK, R.string.shell_nav_network, R.drawable.ic_rz_minimal_network),
         MainDescriptor(MainSection.OPEN_FOLDER, R.string.shell_nav_open_folder, R.drawable.ic_rz_minimal_folder),

@@ -78,6 +78,7 @@ internal object ShellSettingsHost {
         focusSettingsCategory: SettingsCategory? = null,
     ): Fragment = when (section) {
         MainSection.RECENT -> ShellPaneRecentFragment()
+        MainSection.LIBRARY -> RzLibraryFragment()
         MainSection.STORAGE -> ShellPaneStorageFragment()
         MainSection.NETWORK -> ShellPaneNetworkFragment()
         MainSection.OPEN_FOLDER -> ShellPaneOpenFolderFragment()
@@ -179,6 +180,7 @@ internal object ShellSettingsHost {
             entries.forEach { entry ->
                 val label = when (entry.section) {
                     MainSection.RECENT -> R.string.rz_minimal_home
+                    MainSection.LIBRARY -> R.string.rz_library_nav
                     MainSection.STORAGE -> R.string.rz_minimal_files
                     MainSection.NETWORK -> R.string.rz_minimal_network
                     MainSection.OPEN_FOLDER -> R.string.rz_minimal_folder

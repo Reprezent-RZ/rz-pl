@@ -1,0 +1,511 @@
+package app.mpvnova.player
+
+import android.content.Context
+import android.content.Intent
+import android.graphics.Color
+import android.net.Uri
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.provider.DocumentsContract
+import android.text.InputType
+import android.view.Gravity
+import android.view.KeyEvent
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import android.widget.*
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AlertDialog
+import androidx.fragment.app.Fragment
+import androidx.recyclerview.widget.GridLayoutManager
+import androidx.recyclerview.widget.RecyclerView
+import app.mpvnova.player.library.*
+import app.mpvnova.player.network.NetworkEntry
+import app.mpvnova.player.network.NetworkModels
+import app.mpvnova.player.network.NetworkRepository
+import app.mpvnova.player.network.NetworkServer
+import app.mpvnova.player.network.NetworkServerDialog
+import app.mpvnova.player.network.NetworkServerStore
+import java.io.File
+import java.util.concurrent.CancellationException
+import java.util.concurrent.Executors
+
+/** Opt-in, read-only media library. Existing file browsing and playback are kept intact. */
+internal class RzLibraryFragment : Fragment(), ShellFocusablePane {
+    companion object {
+        private val indexWorker=Executors.newSingleThreadExecutor{r->Thread(r,"rz-library-index").apply{isDaemon=true}}
+        private val queryWorker=Executors.newSingleThreadExecutor{r->Thread(r,"rz-library-query").apply{isDaemon=true}}
+        private val manualWorker=Executors.newSingleThreadExecutor{r->Thread(r,"rz-library-manual").apply{isDaemon=true}}
+        private const val REFRESH_MS=300000L
+    }
+    private val ui=Handler(Looper.getMainLooper())
+    @Volatile private var active=false
+    @Volatile private var epoch=0
+    private var scanning=false
+    private var repeatScan=false
+    private var scanStatus=""
+    private var lastUiReload=0L
+    private var requestId=0
+    private var tab=2
+    private var page=0
+    private var query=""
+    private var sourceId:String?=null
+    private var sort="az"
+    private var listMode=false
+    private var needsFocus=false
+    private var sources=emptyList<LibrarySource>()
+    private var root:LinearLayout?=null
+    private lateinit var body:LinearLayout
+    private lateinit var tabs:LinearLayout
+    private var status:TextView?=null
+    private var recycler:RecyclerView?=null
+    private var adapter:LibraryGridAdapter?=null
+    private var pages:TextView?=null
+    private var previous:Button?=null
+    private var next:Button?=null
+    private var sourceButton:Button?=null
+
+    private val periodic=object:Runnable{
+        override fun run(){if(active){scan(false);ui.postDelayed(this,REFRESH_MS)}}
+    }
+    private val treePicker=registerForActivityResult(ActivityResultContracts.OpenDocumentTree()){uri->
+        if(uri!=null&&isAdded){
+            try{
+                requireContext().contentResolver.takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                val label=runCatching{DocumentsContract.getTreeDocumentId(uri).substringAfterLast('/').substringAfterLast(':')}.getOrDefault("")
+                nameSource("tree",uri.toString(),"",label.ifBlank{tr("Priečinok","Složka","Folder")})
+            }catch(_:Exception){toast(tr("Prístup k priečinku sa nepodarilo uložiť.","Přístup ke složce se nepodařilo uložit.","Could not retain folder access."))}
+        }
+    }
+
+    private fun tr(sk:String,cs:String,en:String):String=when(context?.resources?.configuration?.let{androidx.core.os.ConfigurationCompat.getLocales(it).get(0)?.language}){"sk"->sk;"cs"->cs;else->en}
+    private fun app():Context=requireContext().applicationContext
+    private fun prefs()=LibraryDb.prefs(requireContext())
+    private fun dp(n:Int)=requireContext().libDp(n)
+    private fun toast(text:String){if(isAdded)Toast.makeText(requireContext(),text,Toast.LENGTH_SHORT).show()}
+    private fun host()=activity as? MainActivity
+    private fun notifyFocus(){host()?.notifyPaneFocused()}
+    private fun text(value:String,size:Float=14f)=TextView(requireContext()).apply{
+        this.text=value;textSize=size;setTextColor(0xffdedede.toInt());gravity=Gravity.CENTER_VERTICAL
+    }
+    private fun button(label:String, action:()->Unit)=Button(requireContext()).apply{
+        text=label;isAllCaps=false;textSize=13f;minHeight=dp(42);minimumHeight=dp(42);setTextColor(Color.WHITE)
+        background=libraryFocusBg(requireContext());setPadding(dp(9),dp(6),dp(9),dp(6))
+        setOnClickListener{action()};setOnFocusChangeListener{_,focused->if(focused)notifyFocus()}
+    }
+    private fun LinearLayout.addButton(label:String,weight:Float=1f,action:()->Unit):Button{
+        val b=button(label,action)
+        addView(b,LinearLayout.LayoutParams(if(weight>0)0 else -2,-2,weight).apply{setMargins(dp(3),dp(3),dp(3),dp(3))})
+        return b
+    }
+    private fun vertical()=LinearLayout(requireContext()).apply{orientation=LinearLayout.VERTICAL}
+    private fun horizontal()=LinearLayout(requireContext()).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL}
+    override fun onCreateView(inflater:LayoutInflater,container:ViewGroup?,state:Bundle?):View{
+        val ctx=requireContext();val p=LibraryDb.prefs(ctx)
+        sort=p.getString("sort","az")?:"az";listMode=p.getBoolean("list",false)
+        sourceId=p.getString("filter_source",null)
+        tab=if(!LibraryDb.enabled(ctx))2 else p.getInt("tab",0).coerceIn(0,2)
+        return vertical().also{outer->
+            outer.setPadding(dp(10),dp(8),dp(10),dp(6));root=outer
+            tabs=horizontal();outer.addView(tabs,LinearLayout.LayoutParams(-1,-2))
+            body=vertical();outer.addView(body,LinearLayout.LayoutParams(-1,0,1f))
+            render()
+        }
+    }
+    override fun onResume(){super.onResume();if(!isHidden)activate()}
+    override fun onPause(){deactivate();super.onPause()}
+    override fun onHiddenChanged(hidden:Boolean){super.onHiddenChanged(hidden);if(hidden)deactivate() else if(isResumed)activate()}
+    override fun onDestroyView(){deactivate();requestId++;adapter=null;recycler=null;status=null;root=null;super.onDestroyView()}
+    private fun activate(){
+        if(root==null||active)return
+        active=true;epoch++;reload()
+        scan(false)
+        ui.removeCallbacks(periodic);ui.postDelayed(periodic,REFRESH_MS)
+    }
+    private fun deactivate(){active=false;epoch++;ui.removeCallbacks(periodic)}
+    override fun focusFirstPaneTarget():Boolean{
+        val r=root?:return false
+        needsFocus=true
+        val target=tabs.getChildAt(tab)?:r
+        return target.requestFocus()
+    }
+    override fun onCompactModeChanged(compact:Boolean){if(root!=null){recycler?.layoutManager=GridLayoutManager(requireContext(),columns());reload()}}
+    private fun columns()=if(listMode)1 else if(host()?.isCompactLayout()==true)3 else 5
+    private fun switchTab(which:Int){
+        tab=which;page=0;query="";prefs().edit().putInt("tab",tab).apply()
+        render();reload()
+        if(host()?.isCompactLayout()!=true)tabs.getChildAt(tab)?.requestFocus()
+    }
+    private fun render(){
+        if(root==null)return
+        tabs.removeAllViews()
+        listOf(tr("Filmy","Filmy","Movies"),tr("Seriály","Seriály","Series"),tr("Zdroje","Zdroje","Sources")).forEachIndexed{i,label->
+            val b=tabs.addButton(label){switchTab(i)}
+            if(tab==i)b.setTextColor(0xffff922f.toInt())
+            if(i==0)b.setOnKeyListener{_,code,event->
+                if(code==KeyEvent.KEYCODE_DPAD_LEFT&&event.action==KeyEvent.ACTION_DOWN&&host()?.isCompactLayout()!=true){host()?.returnFocusToRail();true} else  false
+            }
+        }
+        body.removeAllViews();recycler=null;adapter=null;pages=null;previous=null;next=null;sourceButton=null
+        status=text("",12f).apply{setTextColor(0xffaaaaaa.toInt());maxLines=2;setPadding(dp(4),dp(4),dp(4),dp(5))}
+        if(tab==2){
+            body.addView(status,LinearLayout.LayoutParams(-1,-2))
+            renderSourcesContent()
+        } else {
+            val row=horizontal();body.addView(row)
+            sourceButton=row.addButton(sourceLabel()){chooseFilter()}
+            row.addButton(sortLabel()){chooseSort()}
+            row.addButton(if(listMode)tr("Zoznam","Seznam","List") else  tr("Plagáty","Plakáty","Posters")){listMode=!listMode;prefs().edit().putBoolean("list",listMode).apply();render();reload()}
+            val row2=horizontal();body.addView(row2)
+            row2.addButton(if(query.isBlank())tr("Hľadať","Hledat","Search") else  "⌕ $query"){searchDialog()}
+            row2.addButton(tr("Obnoviť","Obnovit","Refresh"),0f){scan(true)}
+            body.addView(status,LinearLayout.LayoutParams(-1,-2))
+            val rv=RecyclerView(requireContext()).apply{
+                layoutManager=GridLayoutManager(requireContext(),columns())
+                itemAnimator=null;setHasFixedSize(false);clipToPadding=false
+            }
+            val a=LibraryGridAdapter(::openCard,::cardMenu,::notifyFocus).apply{listMode=this@RzLibraryFragment.listMode}
+            rv.adapter=a;adapter=a;recycler=rv
+            body.addView(rv,LinearLayout.LayoutParams(-1,0,1f))
+            val footer=horizontal();body.addView(footer)
+            previous=footer.addButton("‹"){if(page>0){page--;reload()}}
+            pages=text("1 / 1").apply{gravity=Gravity.CENTER};footer.addView(pages,LinearLayout.LayoutParams(0,-2,1f))
+            next=footer.addButton("›"){page++;reload()}
+        }
+        updateStatus()
+    }
+    private fun sourceLabel()=sources.firstOrNull{it.id==sourceId}?.name?:tr("Všetky zdroje","Všechny zdroje","All sources")
+    private fun sortLabel()=when(sort){"za"->"Z – A";"new"->tr("Najnovšie","Nejnovější","Newest");"old"->tr("Najstaršie","Nejstarší","Oldest");else->"A – Z"}
+    private fun updateStatus(){
+        status?.text=when{
+            scanStatus.isNotBlank()->scanStatus
+            !LibraryDb.enabled(requireContext())->tr("Pridaj úložisko. RZ Player bude zatiaľ fungovať bez knižnice.","Přidej úložiště. RZ Player zatím funguje bez knihovny.","Add a source to enable the library.")
+            else->""
+        }
+    }
+    private fun renderSourcesContent(){
+        if(root==null||tab!=2)return
+        while(body.childCount>1)body.removeViewAt(1)
+        val scroll=ScrollView(requireContext()).apply{isFillViewport=false}
+        val content=vertical();scroll.addView(content);body.addView(scroll,LinearLayout.LayoutParams(-1,0,1f))
+        val row=horizontal();content.addView(row)
+        row.addButton(tr("Pridať NAS","Přidat NAS","Add NAS")){chooseNetworkServer()}
+        row.addButton(tr("Pridať USB / lokálne","Přidat USB / místní","Add USB / local")){chooseLocal()}
+        for(source in sources){
+            val label=source.name+"  ·  "+(if(source.series)tr("Seriály","Seriály","Series") else  tr("Filmy","Filmy","Movies"))+
+                "\n"+(if(source.online)tr("Dostupné","Dostupné","Available") else  tr("Nedostupné / čaká na kontrolu","Nedostupné / čeká na kontrolu","Unavailable / awaiting scan"))
+            content.addView(button(label){sourceMenu(source)},LinearLayout.LayoutParams(-1,-2).apply{topMargin=dp(4)})
+        }
+        if(sources.isNotEmpty())content.addView(button(tr("Obnoviť knižnicu","Obnovit knihovnu","Refresh library")){scan(true)})
+        content.addView(button(tr("TMDB · jazyk a API","TMDB · jazyk a API","TMDB · language and API")){tmdbSettings()})
+        content.addView(button(tr("Obrázková cache","Obrázková cache","Poster cache")+" · "+LibraryPosters.limit(requireContext())+" MB"){cacheSettings()})
+        content.addView(text(tr("Test 1: iba čítanie. Na NAS ani USB sa nič nezapisuje.","Test 1: pouze čtení. Na NAS ani USB se nic nezapisuje.","Test 1: read only. Nothing is written to NAS or USB."),12f))
+    }
+    private fun reload(){
+        val ctx=context?.applicationContext?:return
+        if(root==null)return
+        val req=++requestId;val selectedTab=tab;val selectedSource=sourceId;val selectedSort=sort;val needle=query;val requestedPage=page
+        if(!LibraryDb.enabled(ctx)){
+            sources=emptyList();adapter?.submitList(emptyList());pages?.text="1 / 1";previous?.isEnabled=false;next?.isEnabled=false
+            if(tab==2)renderSourcesContent();updateStatus();return
+        }
+        queryWorker.execute{
+            try{
+                val db=LibraryDb.get(ctx);val ss=db.sources()
+                val filtered=selectedSource?.takeIf{id->ss.any{it.id==id}}
+                val count=if(selectedTab==2)0 else db.count(selectedTab==1,filtered,needle)
+                val last=((count-1).coerceAtLeast(0))/20
+                val actual=requestedPage.coerceIn(0,last)
+                val cards=if(selectedTab==2)emptyList() else  db.cards(selectedTab==1,filtered,needle,selectedSort,actual*20)
+                ui.post{
+                    if(root==null||req!=requestId||tab!=selectedTab)return@post
+                    sources=ss;sourceId=filtered;page=actual
+                    if(tab==2)renderSourcesContent()
+                    else{
+                        sourceButton?.text=sourceLabel();adapter?.submitList(cards)
+                        pages?.text="${actual+1} / ${last+1} · $count"
+                        previous?.isEnabled=actual>0;next?.isEnabled=actual<last
+                    }
+                    updateStatus()
+                }
+            }catch(_:Exception){ui.post{if(root!=null&&req==requestId){scanStatus=tr("Knižnicu sa nepodarilo načítať.","Knihovnu se nepodařilo načíst.","Could not load library.");updateStatus()}}}
+        }
+    }
+    private fun scan(force:Boolean){
+        val ctx=context?.applicationContext?:return
+        if(!active||!LibraryDb.enabled(ctx))return
+        if(scanning){repeatScan=true;return}
+        scanning=true;val tokenEpoch=epoch;val isActive={active&&epoch==tokenEpoch}
+        scanStatus=tr("Kontrolujem úložiská…","Kontroluji úložiště…","Checking sources…");updateStatus()
+        indexWorker.execute{
+            try{
+                val db=LibraryDb.get(ctx)
+                for(source in db.sources()){
+                    if(!isActive())break
+                    if(!force&&source.online&&System.currentTimeMillis()-source.lastScan<REFRESH_MS)continue
+                    try{LibraryScanner.scan(ctx,source,isActive){batchRefresh()}}
+                    catch(_:CancellationException){break}
+                    catch(_:Exception){db.offline(source.id)}
+                    batchRefresh()
+                }
+                val key=TmdbSettings.token(ctx)
+                if(key.isNotBlank()&&isActive()){
+                    val pref=LibraryDb.prefs(ctx)
+                    val primary=pref.getString("tmdb_primary","sk")?:"sk"
+                    val secondary=pref.getString("tmdb_secondary","cs")?:"cs"
+                    val signature="$primary|$secondary"
+                    ui.post{if(root!=null&&isActive()){scanStatus=tr("Načítavam plagáty…","Načítám plakáty…","Loading posters…");updateStatus()}}
+                    metadata@while(isActive()){
+                        val batch=db.pending(signature)
+                        if(batch.isEmpty())break
+                        for(card in batch){
+                            if(!isActive())break@metadata
+                            try{val match=LibraryTmdb.automatic(card,key,primary,secondary);if(!isActive())break@metadata;db.match(card.key,match,signature)}
+                            catch(_:Exception){break@metadata}
+                            batchRefresh()
+                            if(isActive())Thread.sleep(180)
+                        }
+                    }
+                }
+            }finally{
+                ui.post{
+                    scanning=false
+                    if(root!=null){
+                        scanStatus="";reload()
+                        if(repeatScan&&active){repeatScan=false;scan(true)}
+                    }
+                }
+            }
+        }
+    }
+    private fun batchRefresh(){
+        ui.post{if(root!=null&&active&&System.currentTimeMillis()-lastUiReload>1200&&tab!=2){lastUiReload=System.currentTimeMillis();reload()}}
+    }
+    private fun chooseFilter(){
+        val labels=listOf(tr("Všetky zdroje","Všechny zdroje","All sources"))+sources.map{it.name}
+        AlertDialog.Builder(requireContext()).setTitle(tr("Zdroj","Zdroj","Source")).setItems(labels.toTypedArray()){_,i->
+            sourceId=if(i==0)null else sources[i-1].id
+            prefs().edit().putString("filter_source",sourceId).apply();page=0;reload()
+        }.show()
+    }
+    private fun chooseSort(){
+        val values=arrayOf("az","za","new","old")
+        val labels=arrayOf("A – Z","Z – A",tr("Najnovšie pridané","Nejnovější přidané","Newest added"),tr("Najstaršie pridané","Nejstarší přidané","Oldest added"))
+        AlertDialog.Builder(requireContext()).setTitle(tr("Zoradenie","Řazení","Sort")).setItems(labels){_,i->
+            sort=values[i];prefs().edit().putString("sort",sort).apply();page=0;render();reload()
+        }.show()
+    }
+    private fun input(label:String,initial:String="",password:Boolean=false,save:(String)->Unit){
+        val e=EditText(requireContext()).apply{setText(initial);setSingleLine(true);if(password)inputType=InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD;selectAll()}
+        val box=vertical().apply{setPadding(dp(20),dp(8),dp(20),0);addView(e)}
+        AlertDialog.Builder(requireContext()).setTitle(label).setView(box)
+            .setNegativeButton(android.R.string.cancel,null).setPositiveButton(android.R.string.ok){_,_->save(e.text.toString().trim())}.show()
+    }
+    private fun searchDialog(){input(tr("Hľadať podľa názvu","Hledat podle názvu","Search by title"),query){query=it;page=0;render();reload()}}
+    private fun chooseLocal(){
+        val labels=arrayOf(tr("Vybrať priečinok (USB / telefón)","Vybrat složku (USB / telefon)","Choose folder (USB / phone)"),tr("Prehliadať lokálny disk","Procházet místní disk","Browse local disk"))
+        AlertDialog.Builder(requireContext()).setTitle(tr("Pridať úložisko","Přidat úložiště","Add storage")).setItems(labels){_,i->
+            if(i==0)try{treePicker.launch(null)}catch(_:Exception){localVolumes()}
+            else localVolumes()
+        }.show()
+    }
+    private fun localVolumes(){
+        val ctx=context?:return
+        StorageVolumesHelper.loadStoragePlacesAsync(ctx){places->
+            if(!isAdded||root==null)return@loadStoragePlacesAsync
+            val labels=places.map{it.label}+tr("Zadať cestu","Zadat cestu","Enter path")
+            AlertDialog.Builder(requireContext()).setTitle(tr("Lokálny disk","Místní disk","Local disk")).setItems(labels.toTypedArray()){_,i->
+                if(i==places.size) input(tr("Cesta k priečinku","Cesta ke složce","Folder path"),"/storage/"){p->browseLocal(File(p))}
+                else browseLocal(places[i].initialDir)
+            }.show()
+        }
+    }
+    private fun browseLocal(dir:File){
+        val ctx=context?:return
+        manualWorker.execute{
+            val dirs=runCatching{dir.listFiles()?.filter{it.isDirectory&&!it.name.startsWith(".")}?.sortedBy{it.name.lowercase()}}.getOrNull()
+            ui.post{
+                if(!isAdded||root==null)return@post
+                if(dirs==null){toast(tr("Priečinok nie je dostupný.","Složka není dostupná.","Folder unavailable."));return@post}
+                val labels=listOf(tr("Použiť tento priečinok","Použít tuto složku","Use this folder"),"..")+dirs.map{it.name}
+                AlertDialog.Builder(ctx).setTitle(dir.absolutePath).setItems(labels.toTypedArray()){_,i->
+                    when(i){0->nameSource("path",dir.absolutePath,"",dir.name.ifBlank{"USB"});1->dir.parentFile?.let(::browseLocal);else->browseLocal(dirs[i-2])}
+                }.show()
+            }
+        }
+    }
+    private fun chooseNetworkServer(){
+        val ctx=context?:return
+        NetworkServerStore.loadAllAsync(ctx){servers->
+            if(!isAdded||root==null)return@loadAllAsync
+            val labels=servers.map{it.displayTitle()+" · "+it.protocol.badgeLabel}+tr("Pridať server","Přidat server","Add server")
+            AlertDialog.Builder(requireContext()).setTitle(tr("Sieťový zdroj","Síťový zdroj","Network source")).setItems(labels.toTypedArray()){_,i->
+                if(i==servers.size)NetworkServerDialog.show(ctx,initial=null){created->NetworkServerStore.upsertAsync(ctx,created){browseNetwork(created,"")}}
+                else browseNetwork(servers[i],"")
+            }.show()
+        }
+    }
+    private fun browseNetwork(server:NetworkServer,path:String){
+        toast(tr("Načítavam priečinok…","Načítám složku…","Loading folder…"))
+        NetworkRepository.listDirectoryAsync(server,path,{entries->
+            if(!isAdded||root==null)return@listDirectoryAsync
+            val dirs=entries.filter{it.isDirectory&&!it.name.startsWith(".")}.sortedBy{it.name.lowercase()}
+            val labels=listOf(tr("Použiť tento priečinok","Použít tuto složku","Use this folder"),"..")+dirs.map{it.name}
+            AlertDialog.Builder(requireContext()).setTitle(server.displayTitle()+" / "+path).setItems(labels.toTypedArray()){_,i->
+                when(i){0->nameSource("network",server.id,path,path.substringAfterLast('/').ifBlank{server.displayTitle()});1->if(path.isNotBlank())browseNetwork(server,NetworkModels.parentRelativePath(path)) else  chooseNetworkServer();else->browseNetwork(server,dirs[i-2].path)}
+            }.show()
+        },{if(isAdded)toast(tr("Zdroj nie je dostupný.","Zdroj není dostupný.","Source unavailable."))})
+    }
+    private fun nameSource(kind:String,location:String,path:String,defaultName:String){
+        val edit=EditText(requireContext()).apply{setText(defaultName);setSingleLine(true)}
+        val types=RadioGroup(requireContext()).apply{orientation=RadioGroup.VERTICAL}
+        val movies=RadioButton(requireContext()).apply{id=View.generateViewId();text=tr("Filmy","Filmy","Movies")}
+        val series=RadioButton(requireContext()).apply{id=View.generateViewId();text=tr("Seriály","Seriály","Series")}
+        types.addView(movies);types.addView(series);types.check(movies.id)
+        val box=vertical().apply{setPadding(dp(20),dp(8),dp(20),0);addView(edit);addView(types)}
+        AlertDialog.Builder(requireContext()).setTitle(tr("Nový zdroj","Nový zdroj","New source")).setView(box)
+            .setNegativeButton(android.R.string.cancel,null).setPositiveButton(android.R.string.ok){_,_->
+                val ctx=app();val source=LibraryDb.source(edit.text.toString().ifBlank{defaultName},kind,location,path,types.checkedRadioButtonId==series.id)
+                queryWorker.execute{
+                    runCatching{val db=LibraryDb.get(ctx);if(db.sources().none{it.kind==kind&&it.location==location&&it.root==path&&it.series==source.series})db.addSource(source);LibraryDb.prefs(ctx).edit().putBoolean("enabled",true).apply()}
+                    ui.post{if(root!=null){reload();scan(true)}}
+                }
+            }.show()
+    }
+    private fun sourceMenu(source:LibrarySource){
+        AlertDialog.Builder(requireContext()).setTitle(source.name).setItems(arrayOf(tr("Obnoviť","Obnovit","Refresh"),tr("Odstrániť zdroj","Odstranit zdroj","Remove source"))){_,i->
+            if(i==0)scan(true) else AlertDialog.Builder(requireContext()).setMessage(tr("Odstrániť zdroj iba z knižnice? Súbory zostanú nedotknuté.","Odstranit zdroj pouze z knihovny? Soubory zůstanou nedotčené.","Remove source from library only? Files will not be deleted."))
+                .setNegativeButton(android.R.string.cancel,null).setPositiveButton(android.R.string.ok){_,_->
+                    val ctx=app();queryWorker.execute{val db=LibraryDb.get(ctx);db.removeSource(source.id);LibraryDb.prefs(ctx).edit().putBoolean("enabled",db.sources().isNotEmpty()).apply();ui.post{if(root!=null)reload()}}
+                }.show()
+        }.show()
+    }
+    private fun tmdbSettings(){
+        val p=prefs();val primary=p.getString("tmdb_primary","sk")?:"sk";val secondary=p.getString("tmdb_secondary","cs")?:"cs"
+        val labels=arrayOf(tr("API kľúč / token","API klíč / token","API key / token"),tr("Primárny jazyk","Primární jazyk","Primary language")+" · "+primary.uppercase(),tr("Sekundárny jazyk","Sekundární jazyk","Fallback language")+" · "+secondary.uppercase())
+        AlertDialog.Builder(requireContext()).setTitle("TMDB").setItems(labels){_,i->
+            if(i==0)input(tr("Vlož API kľúč alebo Read Access Token","Vlož API klíč nebo Read Access Token","Enter API key or Read Access Token"),password=true){value->
+                val key=TmdbSettings.normalizeToken(value)
+                if(!TmdbSettings.validToken(key)){toast(tr("Neplatný token","Neplatný token","Invalid token"));return@input}
+                val ctx=app();manualWorker.execute{val ok=runCatching{TmdbSettings.saveToken(ctx,key)}.isSuccess;ui.post{if(root!=null){toast(if(ok)tr("Uložené","Uloženo","Saved") else  tr("Uloženie zlyhalo","Uložení selhalo","Save failed"));if(ok)scan(true)}}}
+            } else {
+                val codes=arrayOf("sk","cs","en","de","pl","hu")
+                val names=arrayOf("Slovenčina","Čeština","English","Deutsch","Polski","Magyar")
+                AlertDialog.Builder(requireContext()).setTitle(labels[i]).setItems(names){_,n->p.edit().putString(if(i==1)"tmdb_primary" else "tmdb_secondary",codes[n]).apply();scan(true)}.show()
+            }
+        }.show()
+    }
+    private fun cacheSettings(){
+        val ctx=requireContext();val limits=intArrayOf(0,10,20,50,100,200);val items=limits.map{if(it==0)tr("Vypnutá","Vypnutá","Disabled") else  "$it MB"}+tr("Vymazať cache","Vymazat cache","Clear cache")
+        AlertDialog.Builder(ctx).setTitle(tr("Cache plagátov","Cache plakátů","Poster cache")+" · "+String.format(java.util.Locale.ROOT,"%.1f MB",LibraryPosters.bytes(ctx)/1048576.0))
+            .setItems(items.toTypedArray()){_,i->if(i==limits.size)LibraryPosters.clear(ctx) else {prefs().edit().putInt("poster_cache_mb",limits[i]).apply();LibraryPosters.trim(ctx)};renderSourcesContent()}.show()
+    }
+    private fun queryFiles(card:LibraryCard,action:(List<LibraryFile>)->Unit){
+        val ctx=app();val filter=sourceId
+        queryWorker.execute{val files=LibraryDb.get(ctx).files(card.key,filter);ui.post{if(root!=null)action(files)}}
+    }
+    private fun openCard(card:LibraryCard){queryFiles(card){files->
+        if(files.isEmpty())return@queryFiles
+        if(card.series)chooseSeason(card,files) else  chooseVersion(card,files,null)
+    }}
+    private fun chooseSeason(card:LibraryCard,files:List<LibraryFile>){
+        val grouped=files.groupBy{it.season?:0}.toSortedMap()
+        val keys=grouped.keys.toList()
+        if(keys.size==1){chooseEpisode(card,grouped.getValue(keys[0]));return}
+        val labels=keys.map{if(it==0)tr("Ostatné epizódy","Ostatní epizody","Other episodes") else  tr("Séria","Série","Season")+" $it"}
+        AlertDialog.Builder(requireContext()).setTitle(card.title).setItems(labels.toTypedArray()){_,i->chooseEpisode(card,grouped.getValue(keys[i]))}.show()
+    }
+    private fun chooseEpisode(card:LibraryCard,files:List<LibraryFile>){
+        val groups=files.groupBy{it.episode?.let{ep->"ep:$ep"}?:it.relative}.values.toList()
+        val labels=groups.map{group->
+            val f=group.first()
+            if(f.episode!=null) "S"+(f.season?:0).toString().padStart(2,'0')+"E"+f.episode.toString().padStart(2,'0')+" · "+f.name
+            else f.name
+        }
+        AlertDialog.Builder(requireContext()).setTitle(card.title).setItems(labels.toTypedArray()){_,i->chooseVersion(card,groups[i],null)}.show()
+    }
+    private fun chooseVersion(card:LibraryCard,files:List<LibraryFile>,forceStart:Boolean?){
+        if(files.size==1){playChoice(card,files[0],forceStart);return}
+        val labels=files.map{f->f.name+"\n"+f.sourceName+(if(f.size>0)" · "+String.format(java.util.Locale.ROOT,"%.1f GB",f.size/1e9) else  "")}
+        AlertDialog.Builder(requireContext()).setTitle(card.title+" · "+tr("Vyber verziu","Vyber verzi","Choose version")).setItems(labels.toTypedArray()){_,i->playChoice(card,files[i],forceStart)}.show()
+    }
+    private fun playChoice(card:LibraryCard,file:LibraryFile,forceStart:Boolean?){
+        if(forceStart!=null){play(card,file,if(forceStart)0L else file.position);return}
+        if(file.position<=0){play(card,file,0);return}
+        val labels=arrayOf(tr("Pokračovať v sledovaní","Pokračovat ve sledování","Continue watching"),tr("Prehrať od začiatku","Přehrát od začátku","Play from beginning"),tr("Vymazať pokrok","Vymazat pokrok","Clear progress"))
+        AlertDialog.Builder(requireContext()).setTitle(card.title).setItems(labels){_,i->when(i){0->play(card,file,file.position);1->play(card,file,0);2->clearProgress(listOf(file))}}.show()
+    }
+    private fun play(card:LibraryCard,file:LibraryFile,position:Long){
+        val host=host()?:return
+        val source=sources.firstOrNull{it.id==file.sourceId}
+        if(source==null){toast(tr("Zdroj nie je dostupný","Zdroj není dostupný","Source unavailable"));return}
+        val launch:(Intent)->Unit={intent->
+            intent.putExtra("title",if(card.series)file.name else card.title)
+            intent.putExtra(EXTRA_RECENT_LAUNCH_TARGET,file.target)
+            if(position>0)intent.putExtra("startfrom",position) else  intent.putExtra("from_start",true)
+            host.launchPlayerIntent(intent)
+        }
+        try{
+            when(source.kind){
+                "network"->{
+                    val ref=NetworkModels.parseNetworkRef(file.target)?:throw IllegalArgumentException()
+                    val server=NetworkServerStore.findById(host,ref.serverId)?:throw IllegalArgumentException()
+                    val entry=NetworkEntry(file.name,ref.path,false,file.size)
+                    // Resolve existing sidecar subtitle URLs using the same network browser path.
+                    manualWorker.execute{
+                        val sidecars=runCatching{NetworkRepository.findMatchingSidecarSubtitles(entry,NetworkRepository.listDirectoryBlocking(server,NetworkModels.parentRelativePath(ref.path)))}.getOrDefault(emptyList())
+                        ui.post{if(root!=null&&active)runCatching{ShellPlaybackLauncher.launchNetworkFile(host,server,entry,sidecarSubtitles=sidecars,playFromStart=position<=0,launch=launch)}.onFailure{toast(tr("Prehrávanie sa nepodarilo spustiť","Přehrávání se nepodařilo spustit","Could not start playback"))}}
+                    }
+                }
+                "tree"->{
+                    val intent=Intent(Intent.ACTION_VIEW,Uri.parse(file.target)).setClass(host,MPVActivity::class.java).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    intent.putExtra(EXTRA_RECENT_ORIGIN,RecentOrigin.OPEN_FOLDER.wireValue)
+                    intent.putExtra(EXTRA_RECENT_TREE_URI,source.location);intent.putExtra(EXTRA_RECENT_DISPLAY_TITLE,file.name);intent.putExtra(EXTRA_RECENT_SOURCE_LABEL,source.name);launch(intent)
+                }
+                else->{
+                    if(!File(file.target).canRead())throw IllegalArgumentException()
+                    val intent=Intent(host,MPVActivity::class.java).putExtra("filepath",file.target).putExtra(EXTRA_RECENT_ORIGIN,RecentOrigin.STORAGE.wireValue)
+                    intent.putExtra(EXTRA_RECENT_DISPLAY_TITLE,file.name);intent.putExtra(EXTRA_RECENT_SOURCE_LABEL,source.name);launch(intent)
+                }
+            }
+        }catch(_:Exception){toast(tr("Prehrávanie sa nepodarilo spustiť","Přehrávání se nepodařilo spustit","Could not start playback"))}
+    }
+    private fun clearProgress(files:List<LibraryFile>){
+        val ctx=app();queryWorker.execute{val db=LibraryDb.get(ctx);for(file in files){db.clearProgress(file.target);RecentHistoryStore.loadAll(ctx,false).filter{it.launchTarget==file.target}.forEach{RecentHistoryStore.remove(ctx,it.id)}};ui.post{if(root!=null){toast(tr("Pokrok vymazaný","Pokrok vymazán","Progress cleared"));reload()}}}
+    }
+    private fun cardMenu(card:LibraryCard){queryFiles(card){files->
+        val options=mutableListOf<String>();val actions=mutableListOf<()->Unit>()
+        if(files.any{it.position>0}){options+=tr("Pokračovať v sledovaní","Pokračovat ve sledování","Continue watching");actions+={chooseVersion(card,files.filter{it.position>0},false)}
+            options+=tr("Vymazať pokrok","Vymazat pokrok","Clear progress");actions+={clearProgress(files)}}
+        options+=tr("Prehrať od začiatku","Přehrát od začátku","Play from beginning");actions+={if(card.series)chooseSeason(card,files) else  chooseVersion(card,files,true)}
+        options+=if(card.series)tr("Upraviť seriál","Upravit seriál","Edit series") else  tr("Upraviť film","Upravit film","Edit movie");actions+={editCard(card)}
+        AlertDialog.Builder(requireContext()).setTitle(card.title).setItems(options.toTypedArray()){_,i->actions[i]()}.show()
+    }}
+    private fun editCard(card:LibraryCard){
+        val labels=arrayOf(tr("Upraviť názov","Upravit název","Edit title"),tr("Vyhľadať na TMDB","Vyhledat na TMDB","Search TMDB"),tr("Obnoviť automatické priradenie","Obnovit automatické přiřazení","Reset automatic match"))
+        AlertDialog.Builder(requireContext()).setTitle(card.title).setItems(labels){_,i->
+            if(i==0)input(tr("Názov","Název","Title"),card.title){name->if(name.isNotBlank())saveEdit(card,null,name)}
+            else if(i==1)input(tr("Vyhľadať na TMDB","Vyhledat na TMDB","Search TMDB"),card.title){name->manualSearch(card,name)}
+            else{val ctx=app();queryWorker.execute{LibraryDb.get(ctx).resetMatch(card.key);ui.post{if(root!=null){reload();scan(true)}}}}
+        }.show()
+    }
+    private fun manualSearch(card:LibraryCard,name:String){
+        val ctx=app();val primary=prefs().getString("tmdb_primary","sk")?:"sk"
+        manualWorker.execute{
+            val result=runCatching{val token=TmdbSettings.token(ctx);if(token.isBlank())null else LibraryTmdb.search(name,card.series,token,primary)}
+            ui.post{
+                if(root==null||!isAdded)return@post
+                val items=result.getOrNull()
+                if(items==null){toast(tr("Skontroluj TMDB API v zdrojoch","Zkontroluj TMDB API ve zdrojích","Check TMDB API in Sources"));return@post}
+                if(items.isEmpty()){toast(tr("Nič sa nenašlo","Nic nebylo nalezeno","No matches"));return@post}
+                val labels=items.map{it.match.title+(it.match.year?.let{y->" ($y)"}?:"")}
+                AlertDialog.Builder(requireContext()).setTitle("TMDB").setItems(labels.toTypedArray()){_,i->saveEdit(card,items[i].match,null)}.show()
+            }
+        }
+    }
+    private fun saveEdit(card:LibraryCard,match:LibraryMatch?,name:String?){
+        val ctx=app()
+        queryWorker.execute{LibraryDb.get(ctx).match(card.key,match,"manual",true,name);ui.post{if(root!=null)reload()}}
+    }
+}

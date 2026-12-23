@@ -2,6 +2,7 @@ package app.mpvnova.player
 
 enum class MainSection(val prefValue: String) {
     RECENT("recent"),
+    LIBRARY("library"),
     STORAGE("storage"),
     NETWORK("network"),
     OPEN_FOLDER("open_folder"),
