@@ -78,7 +78,15 @@ internal class LibraryGridAdapter(
     override fun onBindViewHolder(holder:Holder,position:Int){
         val card=getItem(position)
         holder.future?.cancel(true)
-        holder.title.text=card.title
+        val ctx=holder.itemView.context
+        val language=androidx.core.os.ConfigurationCompat.getLocales(ctx.resources.configuration).get(0)?.language
+        val counts=if(card.collection){
+            val movie=when(language){"sk"->"filmov";"cs"->"filmů";else->"movies"}
+            val series=when(language){"sk"->"seriálov";"cs"->"seriálů";else->"series"}
+            listOfNotNull(if(card.movieCount>0)"${card.movieCount} $movie" else null,if(card.seriesCount>0)"${card.seriesCount} $series" else null).joinToString(" · ")
+        }else ""
+        holder.title.text=if(counts.isBlank())card.title else card.title+"\n"+counts
+        holder.title.maxLines=if(card.collection)3 else 2
         holder.itemView.alpha=if(card.available)1f else 0.62f
         holder.itemView.contentDescription=card.title
         holder.future=LibraryPosters.load(holder.itemView.context,card.poster,holder.poster)

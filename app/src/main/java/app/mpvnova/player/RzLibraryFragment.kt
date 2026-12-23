@@ -22,6 +22,7 @@ import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import app.mpvnova.player.library.*
 import app.mpvnova.player.network.NetworkEntry
+import app.mpvnova.player.network.NetworkProtocol
 import app.mpvnova.player.network.NetworkModels
 import app.mpvnova.player.network.NetworkRepository
 import app.mpvnova.player.network.NetworkServer
@@ -53,6 +54,8 @@ internal class RzLibraryFragment : Fragment(), ShellFocusablePane {
     private var requestId=0
     private var tab=2
     private var page=0
+    private var collectionKey:String?=null
+    private var collectionTitle=""
     private var query=""
     private var sourceId:String?=null
     private var sort="az"
@@ -72,6 +75,9 @@ internal class RzLibraryFragment : Fragment(), ShellFocusablePane {
 
     private val periodic=object:Runnable{
         override fun run(){if(active){scan(false);ui.postDelayed(this,REFRESH_MS)}}
+    }
+    private val periodicSync=object:Runnable{
+        override fun run(){if(active){refreshSync(false);ui.postDelayed(this,60000L)}}
     }
     private val treePicker=registerForActivityResult(ActivityResultContracts.OpenDocumentTree()){uri->
         if(uri!=null&&isAdded){
@@ -124,10 +130,11 @@ internal class RzLibraryFragment : Fragment(), ShellFocusablePane {
     private fun activate(){
         if(root==null||active)return
         active=true;epoch++;reload()
-        scan(false)
+        scan(false);refreshSync(true)
         ui.removeCallbacks(periodic);ui.postDelayed(periodic,REFRESH_MS)
+        ui.removeCallbacks(periodicSync);ui.postDelayed(periodicSync,60000L)
     }
-    private fun deactivate(){active=false;epoch++;visibleKeys=emptySet();ui.removeCallbacks(periodic)}
+    private fun deactivate(){active=false;epoch++;visibleKeys=emptySet();ui.removeCallbacks(periodic);ui.removeCallbacks(periodicSync)}
     override fun focusFirstPaneTarget():Boolean{
         val r=root?:return false
         needsFocus=true
@@ -137,7 +144,8 @@ internal class RzLibraryFragment : Fragment(), ShellFocusablePane {
     override fun onCompactModeChanged(compact:Boolean){if(root!=null){recycler?.layoutManager=GridLayoutManager(requireContext(),columns());reload()}}
     private fun columns()=if(listMode)1 else if(host()?.isCompactLayout()==true)3 else 5
     private fun switchTab(which:Int){
-        tab=which;page=0;query="";visibleKeys=emptySet();prefs().edit().putInt("tab",tab).apply()
+        if(which==2){collectionKey=null;collectionTitle=""}
+        tab=which;page=0;query="";visibleKeys=emptySet();if(collectionKey==null)prefs().edit().putInt("tab",tab).apply()
         render();reload()
         if(host()?.isCompactLayout()!=true)tabs.getChildAt(tab)?.requestFocus()
     }
@@ -153,6 +161,11 @@ internal class RzLibraryFragment : Fragment(), ShellFocusablePane {
         }
         body.removeAllViews();recycler=null;adapter=null;pages=null;previous=null;next=null;sourceButton=null
         status=text("",12f).apply{setTextColor(0xffaaaaaa.toInt());maxLines=2;setPadding(dp(4),dp(4),dp(4),dp(5))}
+        if(collectionKey!=null&&tab!=2){
+            val header=horizontal();body.addView(header)
+            header.addButton("‹",0f){collectionKey=null;collectionTitle="";tab=0;page=0;query="";render();reload()}
+            header.addView(text(collectionTitle,16f),LinearLayout.LayoutParams(0,-2,1f))
+        }
         if(tab==2){
             body.addView(status,LinearLayout.LayoutParams(-1,-2))
             renderSourcesContent()
@@ -163,7 +176,8 @@ internal class RzLibraryFragment : Fragment(), ShellFocusablePane {
             row.addButton(if(listMode)tr("Zoznam","Seznam","List") else  tr("Plagáty","Plakáty","Posters")){listMode=!listMode;prefs().edit().putBoolean("list",listMode).apply();render();reload()}
             val row2=horizontal();body.addView(row2)
             row2.addButton(if(query.isBlank())tr("Hľadať","Hledat","Search") else  "⌕ $query"){searchDialog()}
-            row2.addButton(tr("Obnoviť","Obnovit","Refresh"),0f){scan(true)}
+            if(tab==0&&collectionKey==null)row2.addButton(tr("+ Kolekcia","+ Kolekce","+ Collection"),0f){createCollection(null)}
+            else row2.addButton(tr("Obnoviť","Obnovit","Refresh"),0f){scan(true)}
             body.addView(status,LinearLayout.LayoutParams(-1,-2))
             val rv=RecyclerView(requireContext()).apply{
                 layoutManager=GridLayoutManager(requireContext(),columns())
@@ -204,12 +218,14 @@ internal class RzLibraryFragment : Fragment(), ShellFocusablePane {
         if(sources.isNotEmpty())content.addView(button(tr("Obnoviť knižnicu","Obnovit knihovnu","Refresh library")){scan(true)})
         content.addView(button(tr("TMDB · jazyk a API","TMDB · jazyk a API","TMDB · language and API")){tmdbSettings()})
         content.addView(button(tr("Obrázková cache","Obrázková cache","Poster cache")+" · "+LibraryPosters.limit(requireContext())+" MB"){cacheSettings()})
-        content.addView(text(tr("Test 1: iba čítanie. Na NAS ani USB sa nič nezapisuje.","Test 1: pouze čtení. Na NAS ani USB se nic nezapisuje.","Test 1: read only. Nothing is written to NAS or USB."),12f))
+        val conf=LibrarySync.config(requireContext())
+        content.addView(button(tr("Synchronizácia","Synchronizace","Synchronization")+" · "+if(conf==null)tr("Vypnutá","Vypnuto","Off") else if(LibrarySync.failed)tr("Nedostupná","Nedostupná","Unavailable") else tr("Zapnutá","Zapnuto","On")){syncSettings()})
+        content.addView(text(tr("Médiá sú iba na čítanie. Zápis iba do zvoleného priečinka synchronizácie.","Média jsou pouze pro čtení. Zápis jen do zvolené synchronizační složky.","Media is read-only. Only the chosen sync folder is writable."),12f))
     }
     private fun reload(){
         val ctx=context?.applicationContext?:return
         if(root==null)return
-        val req=++requestId;val selectedTab=tab;val selectedSource=sourceId;val selectedSort=sort;val needle=query;val requestedPage=page
+        val req=++requestId;val selectedTab=tab;val selectedSource=sourceId;val selectedSort=sort;val needle=query;val requestedPage=page;val selectedCollection=collectionKey
         if(!LibraryDb.enabled(ctx)){
             sources=emptyList();adapter?.submitList(emptyList());pages?.text="1 / 1";previous?.isEnabled=false;next?.isEnabled=false
             if(tab==2)renderSourcesContent();updateStatus();return
@@ -218,12 +234,12 @@ internal class RzLibraryFragment : Fragment(), ShellFocusablePane {
             try{
                 val db=LibraryDb.get(ctx);val ss=db.sources()
                 val filtered=selectedSource?.takeIf{id->ss.any{it.id==id}}
-                val count=if(selectedTab==2)0 else db.count(selectedTab==1,filtered,needle)
+                val count=if(selectedTab==2)0 else db.count(selectedTab==1,filtered,needle,selectedCollection)
                 val last=((count-1).coerceAtLeast(0))/20
                 val actual=requestedPage.coerceIn(0,last)
-                val cards=if(selectedTab==2)emptyList() else  db.cards(selectedTab==1,filtered,needle,selectedSort,actual*20)
+                val cards=if(selectedTab==2)emptyList() else  db.cards(selectedTab==1,filtered,needle,selectedSort,actual*20,selectedCollection)
                 ui.post{
-                    if(root==null||req!=requestId||tab!=selectedTab)return@post
+                    if(root==null||req!=requestId||tab!=selectedTab||collectionKey!=selectedCollection)return@post
                     sources=ss;sourceId=filtered;page=actual
                     if(tab==2){visibleKeys=emptySet();renderSourcesContent()}
                     else{
@@ -249,7 +265,10 @@ internal class RzLibraryFragment : Fragment(), ShellFocusablePane {
                 for(source in db.sources()){
                     if(!isActive())break
                     if(!force&&source.online&&System.currentTimeMillis()-source.lastScan<REFRESH_MS)continue
-                    try{LibraryScanner.scan(ctx,source,isActive){batchRefresh()}}
+                    try{LibraryScanner.scan(ctx,source,isActive){found,dirs->
+                        ui.post{if(root!=null&&isActive()){scanStatus=source.name+" · "+tr("Nájdené","Nalezeno","Found")+" $found · "+tr("Priečinky","Složky","Folders")+" $dirs";updateStatus()}}
+                        batchRefresh()
+                    }}
                     catch(_:CancellationException){break}
                     catch(_:Exception){db.offline(source.id)}
                     batchRefresh()
@@ -286,7 +305,7 @@ internal class RzLibraryFragment : Fragment(), ShellFocusablePane {
                         if(!active||epoch!=tokenEpoch||card.key !in visibleKeys)break
                         val match=LibraryTmdb.automatic(card,token,primary,secondary)
                         if(!active||epoch!=tokenEpoch||card.key !in visibleKeys)break
-                        db.match(card.key,match,signature)
+                        db.match(card.key,match,signature,collection=card.collection)
                         changed=true
                         Thread.sleep(180)
                     }
@@ -389,7 +408,7 @@ internal class RzLibraryFragment : Fragment(), ShellFocusablePane {
                 val ctx=app();val source=LibraryDb.source(edit.text.toString().ifBlank{defaultName},kind,location,path,types.checkedRadioButtonId==series.id)
                 queryWorker.execute{
                     runCatching{val db=LibraryDb.get(ctx);if(db.sources().none{it.kind==kind&&it.location==location&&it.root==path&&it.series==source.series})db.addSource(source);LibraryDb.prefs(ctx).edit().putBoolean("enabled",true).apply()}
-                    ui.post{if(root!=null){reload();scan(true)}}
+                    LibrarySync.request(ctx,true);ui.post{if(root!=null){reload();scan(true)}}
                 }
             }.show()
     }
@@ -397,7 +416,7 @@ internal class RzLibraryFragment : Fragment(), ShellFocusablePane {
         AlertDialog.Builder(requireContext()).setTitle(source.name).setItems(arrayOf(tr("Obnoviť","Obnovit","Refresh"),tr("Odstrániť zdroj","Odstranit zdroj","Remove source"))){_,i->
             if(i==0)scan(true) else AlertDialog.Builder(requireContext()).setMessage(tr("Odstrániť zdroj iba z knižnice? Súbory zostanú nedotknuté.","Odstranit zdroj pouze z knihovny? Soubory zůstanou nedotčené.","Remove source from library only? Files will not be deleted."))
                 .setNegativeButton(android.R.string.cancel,null).setPositiveButton(android.R.string.ok){_,_->
-                    val ctx=app();queryWorker.execute{val db=LibraryDb.get(ctx);db.removeSource(source.id);LibraryDb.prefs(ctx).edit().putBoolean("enabled",db.sources().isNotEmpty()).apply();ui.post{if(root!=null)reload()}}
+                    val ctx=app();queryWorker.execute{val db=LibraryDb.get(ctx);db.removeSource(source.id);LibraryDb.prefs(ctx).edit().putBoolean("enabled",db.sources().isNotEmpty()).apply();LibrarySync.request(ctx,true);ui.post{if(root!=null)reload()}}
                 }.show()
         }.show()
     }
@@ -408,11 +427,11 @@ internal class RzLibraryFragment : Fragment(), ShellFocusablePane {
             if(i==0)input(tr("Vlož API kľúč alebo Read Access Token","Vlož API klíč nebo Read Access Token","Enter API key or Read Access Token"),password=true){value->
                 val key=TmdbSettings.normalizeToken(value)
                 if(!TmdbSettings.validToken(key)){toast(tr("Neplatný token","Neplatný token","Invalid token"));return@input}
-                val ctx=app();manualWorker.execute{val ok=runCatching{TmdbSettings.saveToken(ctx,key)}.isSuccess;ui.post{if(root!=null){toast(if(ok)tr("Uložené","Uloženo","Saved") else  tr("Uloženie zlyhalo","Uložení selhalo","Save failed"));if(ok){metadataRetryAfter=0;scan(true);reload()}}}}
+                val ctx=app();manualWorker.execute{val ok=runCatching{TmdbSettings.saveToken(ctx,key);LibrarySync.request(ctx,true)}.isSuccess;ui.post{if(root!=null){toast(if(ok)tr("Uložené","Uloženo","Saved") else  tr("Uloženie zlyhalo","Uložení selhalo","Save failed"));if(ok){metadataRetryAfter=0;scan(true);reload()}}}}
             } else {
                 val codes=arrayOf("sk","cs","en","de","pl","hu")
                 val names=arrayOf("Slovenčina","Čeština","English","Deutsch","Polski","Magyar")
-                AlertDialog.Builder(requireContext()).setTitle(labels[i]).setItems(names){_,n->p.edit().putString(if(i==1)"tmdb_primary" else "tmdb_secondary",codes[n]).apply();metadataRetryAfter=0;scan(true);reload()}.show()
+                AlertDialog.Builder(requireContext()).setTitle(labels[i]).setItems(names){_,n->p.edit().putString(if(i==1)"tmdb_primary" else "tmdb_secondary",codes[n]).apply();metadataRetryAfter=0;LibrarySync.request(app(),true);scan(true);reload()}.show()
             }
         }.show()
     }
@@ -425,7 +444,9 @@ internal class RzLibraryFragment : Fragment(), ShellFocusablePane {
         val ctx=app();val filter=sourceId
         queryWorker.execute{val files=LibraryDb.get(ctx).files(card.key,filter);ui.post{if(root!=null)action(files)}}
     }
-    private fun openCard(card:LibraryCard){queryFiles(card){files->
+    private fun openCard(card:LibraryCard){
+        if(card.collection){collectionKey=card.key;collectionTitle=card.title;tab=if(card.movieCount==0&&card.seriesCount>0)1 else 0;page=0;query="";render();reload();return}
+        queryFiles(card){files->
         if(files.isEmpty())return@queryFiles
         if(card.series)chooseSeason(card,files) else  chooseVersion(card,files,null)
     }}
@@ -492,40 +513,184 @@ internal class RzLibraryFragment : Fragment(), ShellFocusablePane {
         }catch(_:Exception){toast(tr("Prehrávanie sa nepodarilo spustiť","Přehrávání se nepodařilo spustit","Could not start playback"))}
     }
     private fun clearProgress(files:List<LibraryFile>){
-        val ctx=app();queryWorker.execute{val db=LibraryDb.get(ctx);for(file in files){db.clearProgress(file.target);RecentHistoryStore.loadAll(ctx,false).filter{it.launchTarget==file.target}.forEach{RecentHistoryStore.remove(ctx,it.id)}};ui.post{if(root!=null){toast(tr("Pokrok vymazaný","Pokrok vymazán","Progress cleared"));reload()}}}
+        val ctx=app();queryWorker.execute{val db=LibraryDb.get(ctx);for(file in files){db.clearProgress(file.target);RecentHistoryStore.loadAll(ctx,false).filter{it.launchTarget==file.target}.forEach{RecentHistoryStore.remove(ctx,it.id)}};LibrarySync.request(ctx,true);ui.post{if(root!=null){toast(tr("Pokrok vymazaný","Pokrok vymazán","Progress cleared"));reload()}}}
     }
-    private fun cardMenu(card:LibraryCard){queryFiles(card){files->
+    private fun cardMenu(card:LibraryCard){
+        if(card.collection){collectionMenu(card);return}
+        queryFiles(card){files->
         val options=mutableListOf<String>();val actions=mutableListOf<()->Unit>()
         if(files.any{it.position>0}){options+=tr("Pokračovať v sledovaní","Pokračovat ve sledování","Continue watching");actions+={chooseVersion(card,files.filter{it.position>0},false)}
             options+=tr("Vymazať pokrok","Vymazat pokrok","Clear progress");actions+={clearProgress(files)}}
         options+=tr("Prehrať od začiatku","Přehrát od začátku","Play from beginning");actions+={if(card.series)chooseSeason(card,files) else  chooseVersion(card,files,true)}
         options+=if(card.series)tr("Upraviť seriál","Upravit seriál","Edit series") else  tr("Upraviť film","Upravit film","Edit movie");actions+={editCard(card)}
+        options+=tr("Zaradiť do kolekcie","Zařadit do kolekce","Move to collection");actions+={chooseMembership(card)}
         AlertDialog.Builder(requireContext()).setTitle(card.title).setItems(options.toTypedArray()){_,i->actions[i]()}.show()
     }}
     private fun editCard(card:LibraryCard){
-        val labels=arrayOf(tr("Upraviť názov","Upravit název","Edit title"),tr("Vyhľadať na TMDB","Vyhledat na TMDB","Search TMDB"),tr("Obnoviť automatické priradenie","Obnovit automatické přiřazení","Reset automatic match"))
+        val labels=arrayOf(tr("Upraviť názov","Upravit název","Edit title"),tr("Vyhľadať na TMDB","Vyhledat na TMDB","Search TMDB"),tr("Zmeniť plagát","Změnit plakát","Change poster"),tr("Obnoviť automatické priradenie","Obnovit automatické přiřazení","Reset automatic match"))
         AlertDialog.Builder(requireContext()).setTitle(card.title).setItems(labels){_,i->
             if(i==0)input(tr("Názov","Název","Title"),card.title){name->if(name.isNotBlank())saveEdit(card,null,name)}
             else if(i==1)input(tr("Vyhľadať na TMDB","Vyhledat na TMDB","Search TMDB"),card.title){name->manualSearch(card,name)}
-            else{val ctx=app();queryWorker.execute{LibraryDb.get(ctx).resetMatch(card.key);ui.post{if(root!=null){reload();scan(true)}}}}
+            else if(i==2)choosePoster(card)
+            else{val ctx=app();queryWorker.execute{LibraryDb.get(ctx).resetMatch(card.key,card.collection);LibrarySync.request(ctx,true);ui.post{if(root!=null){reload();scan(true)}}}}
         }.show()
     }
     private fun manualSearch(card:LibraryCard,name:String){
         val ctx=app();val primary=prefs().getString("tmdb_primary","sk")?:"sk"
         manualWorker.execute{
-            val result=runCatching{val token=TmdbSettings.token(ctx);if(token.isBlank())null else LibraryTmdb.search(name,card.series,token,primary)}
+            val result=runCatching{val token=TmdbSettings.token(ctx);if(token.isBlank())null else LibraryTmdb.search(name,card.series,token,primary,collection=card.collection)}
             ui.post{
                 if(root==null||!isAdded)return@post
                 val items=result.getOrNull()
                 if(items==null){toast(tr("Skontroluj TMDB API v zdrojoch","Zkontroluj TMDB API ve zdrojích","Check TMDB API in Sources"));return@post}
                 if(items.isEmpty()){toast(tr("Nič sa nenašlo","Nic nebylo nalezeno","No matches"));return@post}
                 val labels=items.map{it.match.title+(it.match.year?.let{y->" ($y)"}?:"")}
-                AlertDialog.Builder(requireContext()).setTitle("TMDB").setItems(labels.toTypedArray()){_,i->saveEdit(card,items[i].match,null)}.show()
+                AlertDialog.Builder(requireContext()).setTitle("TMDB").setItems(labels.toTypedArray()){_,i->
+                    val match=items[i].match
+                    val fallback=prefs().getString("tmdb_secondary","cs")?:"cs"
+                    manualWorker.execute{
+                        val resolved=runCatching{LibraryTmdb.details(match,card.series,card.collection,TmdbSettings.token(ctx),primary,fallback)}.getOrDefault(match)
+                        ui.post{if(root!=null)saveEdit(card,resolved,null)}
+                    }
+                }.show()
             }
         }
     }
     private fun saveEdit(card:LibraryCard,match:LibraryMatch?,name:String?){
         val ctx=app()
-        queryWorker.execute{LibraryDb.get(ctx).match(card.key,match,"manual",true,name);ui.post{if(root!=null)reload()}}
+        queryWorker.execute{LibraryDb.get(ctx).match(card.key,match,"manual",true,name,card.collection);LibrarySync.request(ctx,true);ui.post{if(root!=null)reload()}}
     }
+    private fun createCollection(member:LibraryCard?){
+        input(tr("Názov kolekcie","Název kolekce","Collection name")){name->
+            if(name.isBlank())return@input
+            val ctx=app();queryWorker.execute{
+                val db=LibraryDb.get(ctx);val key=db.createCollection(name)
+                member?.let{db.setMembership(it.key,key)}
+                LibrarySync.request(ctx,true);ui.post{if(root!=null){tab=0;collectionKey=null;page=0;query="";render();reload()}}
+            }
+        }
+    }
+    private fun chooseMembership(card:LibraryCard){
+        val ctx=app();queryWorker.execute{
+            val choices=LibraryDb.get(ctx).collectionChoices()
+            ui.post{
+                if(root==null)return@post
+                val labels=listOf(tr("Nová kolekcia","Nová kolekce","New collection"),tr("Bez kolekcie","Bez kolekce","No collection"),tr("Automatické zaradenie","Automatické zařazení","Automatic assignment"))+choices.map{it.second}
+                AlertDialog.Builder(requireContext()).setTitle(card.title).setItems(labels.toTypedArray()){_,i->
+                    if(i==0){createCollection(card);return@setItems}
+                    queryWorker.execute{LibraryDb.get(ctx).setMembership(card.key,when(i){1->"";2->null;else->choices[i-3].first});LibrarySync.request(ctx,true);ui.post{if(root!=null)reload()}}
+                }.show()
+            }
+        }
+    }
+    private fun collectionMenu(card:LibraryCard){
+        val labels=arrayOf(tr("Otvoriť","Otevřít","Open"),tr("Upraviť názov alebo plagát","Upravit název nebo plakát","Edit title or poster"),tr("Použiť plagát člena","Použít plakát člena","Use member poster"),tr("Rozpustiť kolekciu","Rozpustit kolekci","Dissolve collection"))
+        AlertDialog.Builder(requireContext()).setTitle(card.title).setItems(labels){_,i->
+            when(i){
+                0->openCard(card)
+                1->editCard(card)
+                2->{val ctx=app();queryWorker.execute{val posters=LibraryDb.get(ctx).posterChoices(card.key);ui.post{if(root!=null){if(posters.isEmpty())toast(tr("Plagáty zatiaľ nie sú dostupné","Plakáty zatím nejsou dostupné","No posters yet"))else posterDialog(card,posters)}}}}
+                3->AlertDialog.Builder(requireContext()).setMessage(tr("Odstrániť iba kolekciu? Filmy aj seriály zostanú v knižnici.","Odstranit pouze kolekci? Filmy i seriály zůstanou v knihovně.","Remove only this collection? Movies and series stay in the library."))
+                    .setNegativeButton(android.R.string.cancel,null).setPositiveButton(android.R.string.ok){_,_->val ctx=app();queryWorker.execute{LibraryDb.get(ctx).hideCollection(card.key);LibrarySync.request(ctx,true);ui.post{if(root!=null)reload()}}}.show()
+            }
+        }.show()
+    }
+    private fun choosePoster(card:LibraryCard){
+        if(card.tmdbId==null||card.tmdbId<=0){manualSearch(card,card.title);return}
+        val ctx=app();val primary=prefs().getString("tmdb_primary","sk")?:"sk";val fallback=prefs().getString("tmdb_secondary","cs")?:"cs"
+        manualWorker.execute{
+            val items=runCatching{LibraryTmdb.posters(card.tmdbId,card.series,card.collection,TmdbSettings.token(ctx),primary,fallback)}.getOrDefault(emptyList()).take(20)
+            ui.post{if(root!=null){if(items.isEmpty())toast(tr("Plagáty sa nenašli","Plakáty nenalezeny","No posters found"))
+                else posterDialog(card,items.map{(it.language?.uppercase()?:"—") to it.path})}}
+        }
+    }
+    private fun posterDialog(card:LibraryCard,posters:List<Pair<String,String>>){
+        val content=vertical();val scroll=ScrollView(requireContext());scroll.addView(content)
+        val pending=mutableListOf<java.util.concurrent.Future<*>>()
+        val dialog=AlertDialog.Builder(requireContext()).setTitle(card.title).setView(scroll).setNegativeButton(android.R.string.cancel,null).create()
+        for((label,path) in posters.take(20)){
+            val row=horizontal().apply{isFocusable=true;isClickable=true;background=libraryFocusBg(requireContext());setPadding(dp(6),dp(6),dp(6),dp(6))}
+            val cover=ImageView(requireContext()).apply{scaleType=ImageView.ScaleType.CENTER_CROP}
+            row.addView(cover,LinearLayout.LayoutParams(dp(54),dp(81)));row.addView(text(label,14f),LinearLayout.LayoutParams(0,-2,1f).apply{leftMargin=dp(12)})
+            content.addView(row,LinearLayout.LayoutParams(-1,-2));LibraryPosters.load(requireContext(),path,cover)?.let{pending.add(it)}
+            row.setOnClickListener{val ctx=app();queryWorker.execute{LibraryDb.get(ctx).setPoster(card,path);LibrarySync.request(ctx,true);ui.post{if(root!=null)reload()}};dialog.dismiss()}
+        }
+        dialog.setOnDismissListener{pending.forEach{it.cancel(true)}};dialog.show()
+    }
+    private fun refreshSync(force:Boolean){
+        val ctx=context?.applicationContext?:return
+        LibrarySync.request(ctx,force){result->
+            if(root!=null&&active&&result==LibrarySync.Status.OK){
+                sort=prefs().getString("sort","az")?:"az";listMode=prefs().getBoolean("list",false);adapter?.listMode=listMode
+                recycler?.layoutManager=GridLayoutManager(requireContext(),columns());reload();if(!scanning)scan(false)
+            }
+        }
+    }
+    private fun syncSettings(){
+        val ctx=requireContext();val conf=LibrarySync.config(ctx)
+        if(conf==null){
+            AlertDialog.Builder(ctx).setTitle(tr("Synchronizácia cez SMB","Synchronizace přes SMB","SMB synchronization"))
+                .setItems(arrayOf(tr("Vytvoriť synchronizáciu","Vytvořit synchronizaci","Create synchronization"),tr("Pripojiť ďalšie zariadenie","Připojit další zařízení","Join synchronization"))){_,i->chooseSyncServer(i==0)}.show()
+        }else{
+            val labels=arrayOf(tr("Synchronizovať teraz","Synchronizovat nyní","Sync now"),tr("Zobraziť párovací kód","Zobrazit párovací kód","Show pairing code"),tr("Vypnúť synchronizáciu","Vypnout synchronizaci","Disconnect"))
+            AlertDialog.Builder(ctx).setTitle(tr("Synchronizácia","Synchronizace","Synchronization")).setItems(labels){_,i->
+                when(i){
+                    0->{toast(tr("Synchronizujem…","Synchronizuji…","Syncing…"));LibrarySync.request(ctx,true){r->if(root!=null){toast(if(r==LibrarySync.Status.OK)tr("Synchronizované","Synchronizováno","Synced")else tr("Synchronizácia zlyhala","Synchronizace selhala","Sync failed"));refreshSync(false);reload()}}}
+                    1->AlertDialog.Builder(ctx).setTitle(tr("Párovací kód","Párovací kód","Pairing code")).setMessage(conf.code.chunked(5).joinToString("-")).setPositiveButton(android.R.string.ok,null).show()
+                    2->AlertDialog.Builder(ctx).setMessage(tr("Vypnúť iba na tomto zariadení? Zdieľané dáta zostanú.","Vypnout pouze na tomto zařízení? Sdílená data zůstanou.","Disconnect this device only? Shared data remains.")).setNegativeButton(android.R.string.cancel,null).setPositiveButton(android.R.string.ok){_,_->LibrarySync.disconnect(ctx){if(root!=null)renderSourcesContent()}}.show()
+                }
+            }.show()
+        }
+    }
+    private fun chooseSyncServer(create:Boolean){
+        val ctx=requireContext()
+        NetworkServerStore.loadAllAsync(ctx){all->
+            if(root==null)return@loadAllAsync
+            val servers=all.filter{it.protocol==NetworkProtocol.SMB}
+            val labels=servers.map{it.displayTitle()}+tr("Pridať SMB server","Přidat SMB server","Add SMB server")
+            AlertDialog.Builder(ctx).setTitle(tr("Vyber spoločné úložisko","Vyber společné úložiště","Select shared storage")).setItems(labels.toTypedArray()){_,i->
+                if(i==servers.size)NetworkServerDialog.show(ctx,initial=null){server->if(server.protocol!=NetworkProtocol.SMB){toast("SMB");return@show};NetworkServerStore.upsertAsync(ctx,server){browseSync(server,"",create)}}
+                else browseSync(servers[i],"",create)
+            }.show()
+        }
+    }
+    private fun browseSync(server:NetworkServer,path:String,create:Boolean){
+        NetworkRepository.listDirectoryAsync(server,path,{entries->
+            if(root==null)return@listDirectoryAsync
+            val dirs=entries.filter{it.isDirectory&&!it.name.startsWith(".")&&!it.name.equals("RZ-Player-Sync",true)}.sortedBy{it.name.lowercase()}
+            val canSelect=server.share.isNotBlank()||path.isNotBlank()
+            val labels=listOf(tr("Použiť tento priečinok","Použít tuto složku","Use this folder"),"..")+dirs.map{it.name}
+            AlertDialog.Builder(requireContext()).setTitle(server.displayTitle()+" / "+path).setItems(labels.toTypedArray()){_,i->
+                when(i){
+                    0->if(canSelect)confirmSync(server,path,create)else toast(tr("Vyber zdieľaný priečinok","Vyber sdílenou složku","Select a share"))
+                    1->if(path.isBlank())chooseSyncServer(create)else browseSync(server,NetworkModels.parentRelativePath(path),create)
+                    else->browseSync(server,dirs[i-2].path,create)
+                }
+            }.show()
+        },{if(root!=null)toast(tr("Zdroj nie je dostupný","Zdroj není dostupný","Source unavailable"))})
+    }
+    private fun confirmSync(server:NetworkServer,path:String,create:Boolean){
+        val ctx=requireContext()
+        if(create){
+            AlertDialog.Builder(ctx).setTitle(tr("Zapnúť synchronizáciu","Zapnout synchronizaci","Enable synchronization"))
+                .setMessage(tr("V tomto priečinku vznikne RZ-Player-Sync. Nastavenia, heslá a pokrok budú šifrované. Filmy sa nemenia.","V této složce vznikne RZ-Player-Sync. Nastavení, hesla a pokrok budou šifrovány. Filmy se nemění.","RZ-Player-Sync will be created here. Settings, credentials and progress are encrypted. Media files are unchanged."))
+                .setNegativeButton(android.R.string.cancel,null).setPositiveButton(android.R.string.ok){_,_->connectSync(server,path,LibrarySyncCodec.newCode(),true)}.show()
+        }else{
+            AlertDialog.Builder(ctx).setTitle(tr("Pripojiť zariadenie","Připojit zařízení","Join device"))
+                .setMessage(tr("Sieťové zdroje, kolekcie, úpravy a nastavenia sa načítajú zo zdieľanej knižnice. Lokálne USB zdroje zostanú.","Síťové zdroje, kolekce, úpravy a nastavení se načtou ze sdílené knihovny. Místní USB zdroje zůstanou.","Network sources, collections, edits and settings will be loaded from the shared library. Local USB sources remain."))
+                .setNegativeButton(android.R.string.cancel,null).setPositiveButton(android.R.string.ok){_,_->input(tr("Párovací kód","Párovací kód","Pairing code")){code->if(LibrarySyncCodec.valid(code))connectSync(server,path,code,false)else toast(tr("Neplatný kód","Neplatný kód","Invalid code"))}}.show()
+        }
+    }
+    private fun connectSync(server:NetworkServer,path:String,code:String,create:Boolean){
+        val ctx=app();toast(tr("Pripájam…","Připojuji…","Connecting…"))
+        LibrarySync.connect(ctx,server,path,code,create){r->
+            if(root==null)return@connect
+            if(r==LibrarySync.Status.OK){
+                if(create)AlertDialog.Builder(requireContext()).setTitle(tr("Párovací kód","Párovací kód","Pairing code")).setMessage(code).setPositiveButton(android.R.string.ok,null).show()
+                else toast(tr("Synchronizácia zapnutá","Synchronizace zapnuta","Synchronization enabled"))
+                sort=prefs().getString("sort","az")?:"az";listMode=prefs().getBoolean("list",false);reload();scan(true)
+            }else toast(tr("Pripojenie zlyhalo. Skontroluj kód, zdieľanie a právo zápisu.","Připojení selhalo. Zkontroluj kód, sdílení a právo zápisu.","Connection failed. Check the code, share and write permission."))
+        }
+    }
+
 }

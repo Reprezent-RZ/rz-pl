@@ -21,6 +21,25 @@ class LibraryNamingTest {
         assertEquals(a.key,c.key)
         assertEquals(4,c.episode)
     }
+    @Test fun folderIsAuthoritativeForEpisodeTitles() {
+        val a=LibraryNaming.parse("Hra o trony 01x01 Winter is Coming.mkv","Hry o tróny/Séria 1/Hra o trony 01x01 Winter is Coming.mkv",true)
+        val b=LibraryNaming.parse("Kralovska cesta.mkv","Hry o tróny/Séria 1/Kralovska cesta.mkv",true)
+        assertEquals("Hry o tróny",a.title)
+        assertEquals(a.key,b.key)
+        assertEquals(1,a.season)
+        assertEquals(1,a.episode)
+        val direct=LibraryNaming.parse("02x03 - something.mkv","02x03 - something.mkv",true,"Hry o tróny")
+        assertEquals(a.key,direct.key)
+        assertEquals(2,direct.season)
+        assertEquals(3,direct.episode)
+    }
+    @Test fun mixedCollectionFolders(){
+        val movie=LibraryNaming.parse("Harry.Potter.2001.mkv","Harry Potter Kolekcia/Harry.Potter.2001.mkv",false)
+        val show=LibraryNaming.parse("S01E01.mkv","Harry Potter Collection/Show/Season 1/S01E01.mkv",true)
+        assertEquals("Harry Potter",movie.collection)
+        assertEquals(movie.collection,show.collection)
+        assertEquals("Show",show.title)
+    }
     @Test fun excludesSamplesAndNonVideos() {
         assertTrue(LibraryNaming.video("Film.MKV"))
         assertFalse(LibraryNaming.video("Film.sample.mkv"))

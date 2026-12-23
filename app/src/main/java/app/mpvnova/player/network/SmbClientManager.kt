@@ -76,6 +76,59 @@ internal object SmbClientManager {
         }
     }
 
+    /**
+     * Only the explicitly selected RZ-Player-Sync child folder is writable. An exclusive SMB
+     * handle coordinates read/merge/replace across devices. The media folders stay read-only.
+     */
+    internal fun <T> withLibrarySync(server:NetworkServer,parent:String,create:Boolean,action:(LibrarySyncStore)->T):T {
+        require(server.protocol==NetworkProtocol.SMB)
+        val resolved=resolveShareAndInnerPath(server,NetworkModels.normalizeRelativePath(parent))
+        val root=toSmbPath(NetworkModels.joinRelativePath(resolved.innerPath,"RZ-Player-Sync"))
+        return withDiskShare(server,resolved.shareName){share->
+            if(!share.folderExists(root)){
+                if(!create)throw IOException("Sync folder not found")
+                share.mkdir(root)
+            }
+            share.openFile("$root\\sync.lock",EnumSet.of(AccessMask.FILE_READ_DATA,AccessMask.FILE_WRITE_DATA),null,
+                EnumSet.noneOf(SMB2ShareAccess::class.java),SMB2CreateDisposition.FILE_OPEN_IF,null).use{
+                action(LibrarySyncStore(share,root))
+            }
+        }
+    }
+    internal class LibrarySyncStore(private val share:DiskShare,private val root:String){
+        private val state="$root\\state.rzsync"
+        fun read():ByteArray? {
+            if(!share.fileExists(state))return null
+            return share.openFile(state,EnumSet.of(AccessMask.FILE_READ_DATA,AccessMask.FILE_READ_ATTRIBUTES),null,SMB2ShareAccess.ALL,SMB2CreateDisposition.FILE_OPEN,null).use{file->
+                val length=file.fileInformation.standardInformation.endOfFile
+                if(length<=0||length>16L*1024*1024)throw IOException("Invalid sync state size")
+                val result=ByteArray(length.toInt());var offset=0
+                while(offset<result.size){
+                    val n=file.read(result,offset.toLong(),offset,result.size-offset)
+                    if(n<=0)throw IOException("Incomplete sync state")
+                    offset+=n
+                }
+                result
+            }
+        }
+        fun write(bytes:ByteArray){
+            require(bytes.isNotEmpty()&&bytes.size<=16*1024*1024)
+            val temp="$root\\state-${java.util.UUID.randomUUID()}.tmp"
+            try{
+                share.openFile(temp,EnumSet.of(AccessMask.FILE_WRITE_DATA,AccessMask.DELETE),null,SMB2ShareAccess.ALL,SMB2CreateDisposition.FILE_CREATE,null).use{file->
+                    var offset=0
+                    while(offset<bytes.size){
+                        val count=minOf(bytes.size-offset,256*1024)
+                        val n=file.write(bytes,offset.toLong(),offset,count)
+                        if(n<=0)throw IOException("Incomplete sync write")
+                        offset+=n
+                    }
+                    file.flush()
+                    file.rename(state,true)
+                }
+            }finally{if(share.fileExists(temp))runCatching{share.rm(temp)}}
+        }
+    }
     fun testConnection(server: NetworkServer): NetworkTestResult {
         val started = System.currentTimeMillis()
         val entries = listDirectory(server, "")

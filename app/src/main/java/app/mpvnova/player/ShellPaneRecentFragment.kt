@@ -6,6 +6,14 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageButton
+import android.widget.ImageView
+import android.os.Handler
+import android.os.Looper
+import app.mpvnova.player.library.LibraryDb
+import app.mpvnova.player.library.LibraryPosters
+import app.mpvnova.player.library.LibrarySync
+import java.util.concurrent.Executors
+import java.util.concurrent.Future
 import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
@@ -32,6 +40,8 @@ internal class ShellPaneRecentFragment :
     private lateinit var adapter: RecentHistoryAdapter
     private var items: List<RecentHistoryItem> = emptyList()
     private var isLaunching = false
+    private var artwork=emptyMap<String,LibraryDb.RecentArt>()
+    private var reloadGeneration=0
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         _binding = ShellPaneRecentBinding.bind(view)
@@ -126,14 +136,14 @@ internal class ShellPaneRecentFragment :
     override fun onResume() {
         super.onResume()
         isLaunching = false
-        if (!isHidden) reloadItems()
+        if (!isHidden) { reloadItems();syncRecent() }
     }
 
     override fun onHiddenChanged(hidden: Boolean) {
         super.onHiddenChanged(hidden)
         if (!hidden && _binding != null) {
             isLaunching = false
-            reloadItems()
+            reloadItems();syncRecent()
         }
     }
 
@@ -164,15 +174,29 @@ internal class ShellPaneRecentFragment :
         b.shellRecentRoot.setPadding(hPad, topPad, hPad, botPad)
     }
 
+    private fun syncRecent(){
+        val ctx=context?:return
+        LibrarySync.request(ctx,true){if(it==LibrarySync.Status.OK&&isAdded&&_binding!=null&&!isHidden)reloadItems()}
+    }
     private fun reloadItems() {
-        val context = context ?: return
-        RecentHistoryStore.loadAllAsync(context) { loaded ->
-            if (!isAdded || _binding == null) return@loadAllAsync
-            items = loaded
-            renderItems()
+        val ctx=context?.applicationContext?:return
+        val generation=++reloadGeneration
+        RecentHistoryStore.loadAllAsync(ctx){loaded->
+            if(!isAdded||_binding==null||generation!=reloadGeneration)return@loadAllAsync
+            if(!LibraryDb.enabled(ctx)){items=loaded;artwork=emptyMap();renderItems();return@loadAllAsync}
+            recentWorker.execute{
+                val result=runCatching{
+                    val db=LibraryDb.get(ctx)
+                    val combined=(loaded+db.networkRecent()).distinctBy{it.launchTarget}.take(50)
+                    val art=db.recentArt(combined.map{it.launchTarget})
+                    combined.map{item->val a=art[item.launchTarget];if(a?.position!=null)item.copy(positionMs=a.position,durationMs=a.duration?:item.durationMs)else item} to art
+                }.getOrElse{loaded to emptyMap()}
+                Handler(Looper.getMainLooper()).post{
+                    if(isAdded&&_binding!=null&&generation==reloadGeneration){items=result.first;artwork=result.second;renderItems()}
+                }
+            }
         }
     }
-
     private fun renderItems() {
         val b = _binding ?: return
         val count = items.size
@@ -194,7 +218,7 @@ internal class ShellPaneRecentFragment :
             b.shellRecentList.isVisible = true
             b.shellRecentEmpty.isVisible = false
         }
-        adapter.submit(items)
+        adapter.submit(items,artwork)
         if (paneFocused && b.root.findFocus() == null) {
             b.root.post {
                 if (isAdded && _binding != null &&
@@ -218,6 +242,7 @@ internal class ShellPaneRecentFragment :
             }
             if (playable) {
                 ShellPlaybackLauncher.launchRecentItem(host, item, playFromStart) { intent ->
+                    if(!playFromStart&&artwork[item.launchTarget]?.position!=null&&item.positionMs>0)intent.putExtra("startfrom",item.positionMs)
                     host.launchPlayerIntent(intent)
                 }
             } else {
@@ -252,6 +277,7 @@ internal class ShellPaneRecentFragment :
     private fun removeItem(item: RecentHistoryItem) {
         val context = context ?: return
         val removedIndex = items.indexOfFirst { it.id == item.id }.coerceAtLeast(0)
+        if(LibraryDb.enabled(context))recentWorker.execute{runCatching{LibraryDb.get(context).clearProgress(item.launchTarget)};LibrarySync.request(context,true)}
         RecentHistoryStore.removeAsync(context, item.id) { remaining ->
             if (!isAdded || _binding == null) return@removeAsync
             items = remaining
@@ -278,6 +304,7 @@ internal class ShellPaneRecentFragment :
             confirmText = getString(R.string.dialog_clear_all),
         ) {
             val context = context ?: return@showSettingsConfirmationDialog
+            if(LibraryDb.enabled(context)){val targets=items.map{it.launchTarget};recentWorker.execute{targets.forEach{LibraryDb.get(context).clearProgress(it)};LibrarySync.request(context,true)}}
             RecentHistoryStore.clearAllAsync(context) {
                 if (!isAdded || _binding == null) return@clearAllAsync
                 items = emptyList()
@@ -316,14 +343,15 @@ internal class ShellPaneRecentFragment :
         private val onRowFocused: () -> Unit,
     ) : RecyclerView.Adapter<RecentHistoryAdapter.ViewHolder>() {
         private var entries: List<RecentHistoryItem> = emptyList()
+        private var art=emptyMap<String,LibraryDb.RecentArt>()
 
         init {
             setHasStableIds(true)
         }
 
-        fun submit(newEntries: List<RecentHistoryItem>) {
-            if (entries == newEntries) return
-            entries = newEntries
+        fun submit(newEntries: List<RecentHistoryItem>,newArt:Map<String,LibraryDb.RecentArt>) {
+            if (entries == newEntries&&art==newArt) return
+            entries = newEntries;art=newArt
             notifyDataSetChanged()
         }
 
@@ -341,6 +369,8 @@ internal class ShellPaneRecentFragment :
             holder.bind(entries[position], position)
         }
 
+        override fun onViewRecycled(holder:ViewHolder){holder.clearPoster();super.onViewRecycled(holder)}
+
         inner class ViewHolder(view: View) : RecyclerView.ViewHolder(view) {
             private val primary: View = view.findViewById(R.id.recentRowPrimary)
             private val title: TextView = view.findViewById(R.id.recentRowTitle)
@@ -349,9 +379,16 @@ internal class ShellPaneRecentFragment :
             private val progress: ProgressBar = view.findViewById(R.id.recentRowProgress)
             private val removeBtn: ImageButton = view.findViewById(R.id.recentRowRemoveBtn)
 
+            private val poster:ImageView=view.findViewById(R.id.recentRowPoster)
+            private var future:Future<*>?=null
+            fun clearPoster(){future?.cancel(true);poster.tag=null;poster.setImageDrawable(null)}
             fun bind(item: RecentHistoryItem, position: Int) {
-                title.text = item.title
-                subtitle.text = itemView.context.getString(
+                val a=art[item.launchTarget]
+                clearPoster()
+                future=LibraryPosters.load(itemView.context,a?.poster,poster)
+                title.text=a?.title?:item.title
+                val episode=if(a?.episode!=null) "S"+(a.season?:1).toString().padStart(2,'0')+"E"+a.episode.toString().padStart(2,'0') else null
+                subtitle.text = episode ?: itemView.context.getString(
                     R.string.shell_recent_meta_format,
                     item.sourceLabel,
                     item.containerTag,
@@ -407,6 +444,7 @@ internal class ShellPaneRecentFragment :
     }
 
     private companion object {
+        val recentWorker=Executors.newSingleThreadExecutor{r->Thread(r,"rz-recent-art").apply{isDaemon=true}}
         const val FULL_H_PAD_DP = 24
         const val FULL_TOP_PAD_DP = 22
         const val FULL_BOT_PAD_DP = 18

@@ -8,6 +8,6 @@ internal object LibraryProgress {
     fun record(context:Context,target:String,position:Long,duration:Long){
         if(!LibraryDb.enabled(context))return
         val app=context.applicationContext
-        worker.execute{runCatching{LibraryDb.get(app).saveProgress(target,position,duration)}}
+        worker.execute{runCatching{LibraryDb.get(app).saveProgress(target,position,duration);if(target.startsWith("mpvnova-net://"))LibrarySync.request(app,position<=0)}}
     }
 }

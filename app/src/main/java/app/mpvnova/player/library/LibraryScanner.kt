@@ -17,7 +17,7 @@ internal object LibraryScanner {
     private const val MAX_DEPTH = 64
     private data class Node(val path:String,val relative:String,val depth:Int)
 
-    fun scan(context:Context,source:LibrarySource,active:()->Boolean,onBatch:()->Unit) {
+    fun scan(context:Context,source:LibrarySource,active:()->Boolean,onBatch:(Int,Int)->Unit) {
         val db=LibraryDb.get(context)
         val generation=System.currentTimeMillis()
         val batch=ArrayList<ScanFile>(BATCH)
@@ -33,11 +33,11 @@ internal object LibraryScanner {
         pending.add(Node(root,"",0))
         var count=0
         fun checkActive(){if(!active()||Thread.currentThread().isInterrupted)throw CancellationException()}
-        fun flush(){ if(batch.isNotEmpty()){checkActive();db.insertBatch(source,batch.toList(),generation);batch.clear();onBatch()} }
+        fun flush(){ if(batch.isNotEmpty()){checkActive();db.insertBatch(source,batch.toList(),generation);batch.clear();onBatch(count,visited.size)} }
         fun media(target:String,relative:String,name:String,size:Long){
             if(!LibraryNaming.video(name))return
             batch.add(ScanFile(target,relative,name,size));count++
-            if(batch.size>=BATCH)flush()
+            if(batch.size>=BATCH || count==20)flush()
         }
         fun addDirectory(path:String,relative:String,depth:Int){
             if(depth>MAX_DEPTH)throw IOException("Directory nesting limit")
@@ -48,13 +48,14 @@ internal object LibraryScanner {
             val entry=pending.removeFirst()
             if(!visited.add(entry.path))continue
             if(visited.size>MAX_DIRECTORIES)throw IOException("Directory limit")
+            if(visited.size%10==0)onBatch(count,visited.size)
             when(source.kind){
                 "network"->{
                     val s=server?:throw IOException("Server unavailable")
                     val children=NetworkRepository.listDirectoryBlocking(s,entry.path)
                     for(child in children){
                         checkActive()
-                        if(child.name.startsWith(".")||child.name==".."||child.name==".")continue
+                        if(child.name.equals("RZ-Player-Sync",true)||child.name.startsWith(".")||child.name==".."||child.name==".")continue
                         val relative=join(entry.relative,child.name)
                         if(child.isDirectory)addDirectory(child.path,relative,entry.depth+1)
                         else media(NetworkModels.encodeNetworkRef(s.id,child.path),relative,child.name,child.sizeBytes)
@@ -69,7 +70,7 @@ internal object LibraryScanner {
                         checkActive()
                         val id=c.getString(0)?:continue
                         val name=c.getString(1)?:continue
-                        if(name.startsWith("."))continue
+                        if(name.equals("RZ-Player-Sync",true)||name.startsWith("."))continue
                         val relative=join(entry.relative,name)
                         if(c.getString(2)==DocumentsContract.Document.MIME_TYPE_DIR)addDirectory(id,relative,entry.depth+1)
                         else media(DocumentsContract.buildDocumentUriUsingTree(t,id).toString(),relative,name,if(c.isNull(3))-1 else c.getLong(3))
@@ -81,7 +82,7 @@ internal object LibraryScanner {
                     val children=dir.listFiles()?:throw IOException("Folder unavailable")
                     for(child in children){
                         checkActive()
-                        if(child.name.startsWith("."))continue
+                        if(child.name.equals("RZ-Player-Sync",true)||child.name.startsWith("."))continue
                         val canonical=child.canonicalPath
                         // Do not follow symlinks or directories outside the selected root.
                         if(canonical!=child.absolutePath || !canonical.startsWith(root.trimEnd('/')+"/"))continue
@@ -96,8 +97,8 @@ internal object LibraryScanner {
         flush();checkActive()
         // A disconnected removable filesystem can look like an empty mount directory.
         // Retain a previous index rather than deleting it on an unexpectedly empty scan.
-        if(count==0&&source.lastScan>0L){db.offline(source.id);return}
-        db.finishScan(source,generation)
+        if(count==0&&(source.lastScan>0L||db.hasFiles(source.id))){db.offline(source.id);return}
+        db.finishScan(source,generation);onBatch(count,visited.size)
     }
     private fun join(a:String,b:String)=if(a.isEmpty())b else "$a/$b"
 }
