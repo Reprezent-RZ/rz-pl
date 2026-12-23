@@ -467,10 +467,114 @@ internal class RzLibraryFragment : Fragment(), ShellFocusablePane {
         AlertDialog.Builder(requireContext()).setTitle(card.title).setItems(labels.toTypedArray()){_,i->chooseVersion(card,groups[i],null)}.show()
     }
     private fun chooseVersion(card:LibraryCard,files:List<LibraryFile>,forceStart:Boolean?){
-        if(files.size==1){playChoice(card,files[0],forceStart);return}
-        val labels=files.map{f->f.name+"\n"+f.sourceName+(if(f.size>0)" · "+String.format(java.util.Locale.ROOT,"%.1f GB",f.size/1e9) else  "")}
-        AlertDialog.Builder(requireContext()).setTitle(card.title+" · "+tr("Vyber verziu","Vyber verzi","Choose version")).setItems(labels.toTypedArray()){_,i->playChoice(card,files[i],forceStart)}.show()
+        if(files.isEmpty())return
+        if(files.size==1){
+            playChoice(card,files.first(),forceStart)
+            return
+        }
+
+        val ctx=requireContext()
+        fun dp(n:Int)=(n*resources.displayMetrics.density+0.5f).toInt()
+
+        fun shape(color:Int,stroke:Int):android.graphics.drawable.GradientDrawable =
+            android.graphics.drawable.GradientDrawable().apply{
+                setColor(color)
+                cornerRadius=dp(16).toFloat()
+                setStroke(dp(1),stroke)
+            }
+
+        val scroll=android.widget.ScrollView(ctx)
+        val panel=android.widget.LinearLayout(ctx).apply{
+            orientation=android.widget.LinearLayout.VERTICAL
+            setPadding(dp(16),dp(8),dp(16),dp(12))
+        }
+        scroll.addView(panel)
+
+        val dialog=AlertDialog.Builder(ctx)
+            .setTitle(card.title)
+            .setView(scroll)
+            .setNegativeButton(tr("Zrušiť","Zrušit","Cancel"),null)
+            .create()
+
+        val subtitle=android.widget.TextView(ctx).apply{
+            text=tr("Dostupné verzie","Dostupné verze","Available versions")+" · "+files.size
+            textSize=14f
+            setTextColor(0xFFFFA34D.toInt())
+            setPadding(0,0,0,dp(12))
+        }
+        panel.addView(subtitle)
+
+        for(file in files){
+            val name=file.name
+            val lower=name.lowercase()
+            val quality=when{
+                Regex("2160p|4k|uhd").containsMatchIn(lower)->"4K UHD"
+                lower.contains("1080p")->"1080p Full HD"
+                lower.contains("720p")->"720p HD"
+                lower.contains("480p")->"480p"
+                else->tr("Video","Video","Video")
+            }
+
+            val codec=when{
+                Regex("hevc|[xh][. ]?265").containsMatchIn(lower)->"HEVC"
+                Regex("avc|[xh][. ]?264").containsMatchIn(lower)->"H.264"
+                lower.contains("av1")->"AV1"
+                lower.contains("xvid")->"XviD"
+                else->""
+            }
+
+            val format=name.substringAfterLast('.',"").uppercase()
+            val tags=listOf(codec,format).filter{it.isNotBlank()}
+            val size=if(file.size>=1073741824L)
+                String.format(java.util.Locale.US,"%.1f GB",file.size/1073741824.0)
+                else String.format(java.util.Locale.US,"%.0f MB",file.size/1048576.0)
+
+            val row=android.widget.LinearLayout(ctx).apply{
+                orientation=android.widget.LinearLayout.VERTICAL
+                setPadding(dp(16),dp(14),dp(16),dp(14))
+                isFocusable=true
+                isClickable=true
+                background=shape(0xFF202124.toInt(),0xFF383A40.toInt())
+            }
+
+            fun line(value:String,size:Float,color:Int){
+                row.addView(android.widget.TextView(ctx).apply{
+                    text=value
+                    textSize=size
+                    setTextColor(color)
+                    setPadding(0,dp(3),0,dp(3))
+                })
+            }
+
+            line("▶  "+quality,19f,0xFFF5F5F5.toInt())
+            if(tags.isNotEmpty())
+                line(tags.joinToString("  ·  "),14f,0xFFFFA34D.toInt())
+            line(size+"  ·  "+file.sourceName,14f,0xFFDDDDDD.toInt())
+            line(name,12f,0xFFAAAAAA.toInt())
+
+            if(file.position>0)
+                line(tr("Rozpozerané","Rozkoukané","In progress"),13f,0xFFFFA34D.toInt())
+
+            row.setOnFocusChangeListener{_,focused->
+                row.background=if(focused)
+                    shape(0xFF35271C.toInt(),0xFFFFA34D.toInt())
+                else shape(0xFF202124.toInt(),0xFF383A40.toInt())
+            }
+
+            row.setOnClickListener{
+                dialog.dismiss()
+                playChoice(card,file,forceStart)
+            }
+
+            panel.addView(row,android.widget.LinearLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply{bottomMargin=dp(10)})
+        }
+
+        dialog.show()
     }
+
     private fun playChoice(card:LibraryCard,file:LibraryFile,forceStart:Boolean?){
         if(forceStart!=null){play(card,file,if(forceStart)0L else file.position);return}
         if(file.position<=0){play(card,file,0);return}
