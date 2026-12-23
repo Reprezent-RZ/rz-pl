@@ -551,6 +551,97 @@ internal class RzLibraryFragment : Fragment(), ShellFocusablePane {
                 line(tags.joinToString("  ·  "),14f,0xFFFFA34D.toInt())
             line(size+"  ·  "+file.sourceName,14f,0xFFDDDDDD.toInt())
             line(name,12f,0xFFAAAAAA.toInt())
+            val technicalInfo = android.widget.TextView(ctx).apply {
+                text = tr(
+                    "Čítam metadáta…",
+                    "Načítám metadata…",
+                    "Reading metadata…"
+                )
+                textSize = 13f
+                setTextColor(0xFFB8C5D4.toInt())
+                setPadding(0, dp(8), 0, dp(4))
+            }
+            row.addView(technicalInfo)
+
+            RzMediaProbe.analyze(ctx, file) { raw ->
+                if (!dialog.isShowing) return@analyze
+
+                if (raw.isNullOrBlank()) {
+                    technicalInfo.text = tr(
+                        "Metadáta nedostupné",
+                        "Metadata nedostupná",
+                        "Metadata unavailable"
+                    )
+                    return@analyze
+                }
+
+                val details = mutableListOf<String>()
+
+                for (entry in raw.lineSequence()) {
+                    val fields = entry.substringAfter('=').split('|')
+
+                    when {
+                        entry.startsWith("VIDEO=") && fields.size >= 6 -> {
+                            val hdr = fields[5].takeUnless {
+                                it == "UNKNOWN"
+                            }.orEmpty()
+
+                            details.add(
+                                "Video: " + listOf(
+                                    fields[0].uppercase(),
+                                    fields[1] + " × " + fields[2],
+                                    fields[3] + " FPS",
+                                    if ((fields[4].toIntOrNull() ?: 0) > 0) fields[4] + "-bit" else "",
+                                    hdr
+                                ).filter { it.isNotBlank() }
+                                    .joinToString(" · ")
+                            )
+                        }
+
+                        entry.startsWith("AUDIO=") && fields.size >= 4 -> {
+                            details.add(
+                                "Audio: " + fields[1].uppercase() +
+                                " · " + fields[0].uppercase() +
+                                " · " + fields[2] + " ch"
+                            )
+                        }
+
+                        entry.startsWith("SUBTITLE=") && fields.size >= 2 -> {
+                            details.add(
+                                tr("Titulky", "Titulky", "Subtitles") +
+                                ": " + fields[1].uppercase() +
+                                " · " + fields[0].uppercase()
+                            )
+                        }
+
+                        entry.startsWith("DURATION=") -> {
+                            val seconds = fields[0].toLongOrNull() ?: 0L
+                            if (seconds > 0) {
+                                details.add(
+                                    tr("Dĺžka", "Délka", "Duration") +
+                                    ": " + (seconds / 60) + " min"
+                                )
+                            }
+                        }
+
+                        entry.startsWith("BITRATE=") -> {
+                            val bitrate = fields[0].toLongOrNull() ?: 0L
+                            if (bitrate > 0) {
+                                details.add(
+                                    String.format(
+                                        java.util.Locale.US,
+                                        "Bitrate: %.1f Mb/s",
+                                        bitrate / 1000000.0
+                                    )
+                                )
+                            }
+                        }
+                    }
+                }
+
+                technicalInfo.text = details.joinToString("\n")
+            }
+
 
             if(file.position>0)
                 line(tr("Rozpozerané","Rozkoukané","In progress"),13f,0xFFFFA34D.toInt())

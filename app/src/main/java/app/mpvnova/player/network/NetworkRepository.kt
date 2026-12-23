@@ -131,6 +131,15 @@ internal object NetworkRepository {
         )
     }
 
+    fun resolveProbeUrl(context: Context, networkRef: String): String? {
+        val ref = NetworkModels.parseNetworkRef(networkRef) ?: return null
+        val server = NetworkServerStore.findById(context, ref.serverId) ?: return null
+        val name = ref.path.substringAfterLast('/').ifEmpty { "video" }
+        return NetworkStreamProxy.registerFile(
+            server, ref.path, name, probeOnly = true
+        )
+    }
+
     fun parseUserHostInput(
         protocol: NetworkProtocol,
         rawHostOrUrl: String,

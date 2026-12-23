@@ -83,10 +83,14 @@ internal object NetworkStreamProxy {
         relativePath: String,
         fileName: String,
         sidecarSubUrls: List<String> = emptyList(),
+        probeOnly: Boolean = false,
     ): String {
         val port = ensureStarted()
         val normalizedPath = NetworkModels.normalizeRelativePath(relativePath)
-        val hash = NetworkModels.stableStreamHash(server.id, normalizedPath)
+        val hash = NetworkModels.stableStreamHash(
+            if (probeOnly) server.id + ":rzprobe" else server.id,
+            normalizedPath
+        )
         val safeName = fileName.trim().ifEmpty { normalizedPath.substringAfterLast('/').ifEmpty { "stream" } }
         synchronized(registryLock) {
             val existing = streams[hash]
