@@ -48,11 +48,11 @@ internal fun MPVActivity.openRzMoreMenu() {
         }
         menu.choiceRows.addView(view)
     }
-    row(R.string.btn_play_speed, R.drawable.ic_rz_minimal_forward, formatRzSpeed(psc.speed.toDouble())) { pickSpeed() }
+    row(R.string.btn_play_speed, R.drawable.ic_rz_minimal_speed, formatRzSpeed(psc.speed.toDouble())) { pickSpeed() }
     if (audio && video) row(R.string.audio_delay, R.drawable.ic_rz_minimal_audio) { showAudioDelayPicker(pauseForDialog()) }
     if (subs) row(R.string.sub_delay, R.drawable.ic_rz_minimal_subs) { showSubDelayPicker(keepPlaybackForDialog()) }
     if (playbackSession.cachedChapters.isNotEmpty())
-        row(R.string.chapter_button, R.drawable.ic_rz_minimal_forward) { showChapterPickerDialog() }
+        row(R.string.chapter_button, R.drawable.ic_next_chapter_24dp) { showChapterPickerDialog() }
     if (psc.playlistCount > 1)
         row(R.string.action_playlist, R.drawable.ic_rz_minimal_files) { openPlaylistMenu(pauseForDialog()) }
     if (isPictureInPictureActionAvailable())
@@ -64,9 +64,9 @@ internal fun MPVActivity.openRzMoreMenu() {
         }
         if (subs) row(R.string.subtitle_adjust, R.drawable.ic_sub_adjust_24dp) { showSubtitleAdjustDialog() }
         if (audio && !useAudioUI) {
-            row(R.string.btn_voice_boost, R.drawable.ic_voice_boost_24dp) { playerBinding.voiceBoostBtn.performClick() }
-            row(R.string.btn_volume_boost, R.drawable.ic_volume_boost_24dp) { playerBinding.volumeBoostBtn.performClick() }
-            row(R.string.btn_night_mode, R.drawable.ic_night_mode_24dp) { playerBinding.nightModeBtn.performClick() }
+            row(R.string.btn_voice_boost, R.drawable.ic_voice_boost_24dp, currentVoiceBoostState().label) { playerBinding.voiceBoostBtn.performClick() }
+            row(R.string.btn_volume_boost, R.drawable.ic_volume_boost_24dp, currentVolumeBoostState().label) { playerBinding.volumeBoostBtn.performClick() }
+            row(R.string.btn_night_mode, R.drawable.ic_night_mode_24dp, currentNightModeState().label) { playerBinding.nightModeBtn.performClick() }
         }
     }
     if (level == RzSettingsLevel.ADVANCED) {
