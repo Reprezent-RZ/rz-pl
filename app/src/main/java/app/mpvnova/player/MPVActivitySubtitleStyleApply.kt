@@ -48,6 +48,7 @@ internal fun MPVActivity.applyCustomSubtitleStyle(
     val graySubs = subtitleState.subStyleGrayImageSubs && !subtitleState.subStylePreservingCompanionTrack
     mpvSetPropertyString("sub-gray", if (graySubs) "yes" else "no")
     applyAssStyleOverrides(styleEnabled, preLoad = preLoad)
+    rzDirectSubtitles.invalidateStyle()
 }
 
 // Only carries to the next file when persist is on; the saved design sticks around either way.

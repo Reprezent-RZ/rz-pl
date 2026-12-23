@@ -93,6 +93,16 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent">
 
+        <!-- Dormant until a direct-output text subtitle actually exists. Not a video surface. -->
+        <app.mpvnova.player.RzDirectSubtitleView
+            android:id="@+id/rzDirectSubtitleView"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clickable="false"
+            android:focusable="false"
+            android:visibility="gone"
+            android:importantForAccessibility="no" />
+
         <!-- Dark scrim behind control bar for legibility.
              Bound in MPVActivity so visibility follows the controls. -->
         <View
@@ -180,6 +190,36 @@
 
             </LinearLayout>
 
+            <!-- Single compact title row; status is read-only. -->
+            <LinearLayout
+                android:id="@+id/rzBarHeader"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+                <TextView
+                    android:id="@+id/rzBarTitle"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:textColor="#FFFFFFFF"
+                    android:textSize="16sp"
+                    android:textStyle="bold"
+                    tools:text="Film title" />
+                <TextView
+                    android:id="@+id/rzBarStatus"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:gravity="end"
+                    android:textColor="#D8FFFFFF"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    tools:text="CFG" />
+            </LinearLayout>
+
             <!-- Seekbar: thin progress line, no inline time.
                  Flat: was wrapped in a weighted LinearLayout with a single
                  child; the wrapper added a layout pass and the weight
@@ -207,17 +247,15 @@
                 android:baselineAligned="false"
                 android:gravity="center_vertical"
                 android:layoutDirection="ltr"
-                android:orientation="horizontal">
+                android:orientation="vertical">
 
                 <!-- Reorderable action buttons (MPVActivity.updateAudioUI re-orders
                      children of this group, so only views WITH stable ids belong here). -->
                 <LinearLayout
                     android:id="@+id/controls_button_group"
-                    android:layout_width="0dp"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:layout_marginEnd="12dp"
-                    android:gravity="center_vertical|start"
+                    android:gravity="center"
                     android:orientation="horizontal">
 
                     <app.mpvnova.player.ShadowImageButton

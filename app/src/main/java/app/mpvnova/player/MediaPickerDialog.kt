@@ -559,7 +559,7 @@ private fun DialogMediaPickerBinding.configurePanelVisibility(
     }
     sub?.let {
         it.root.isVisible = options.showSubFilters
-        it.persistSubFiltersRow.isVisible = options.showSubFilters
+        it.persistSubFiltersRow.isVisible = false
         it.subStyleRow.isVisible = options.showSubFilters
         it.subPresetRow.isVisible = options.showSubFilters && options.showSubPresetCycler
         it.subScaleRow.isVisible = options.showSubFilters

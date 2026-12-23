@@ -160,10 +160,10 @@ internal fun MPVActivity.applyPlayerPanelLayout(style: PlayerUiCustomization = p
     val thumb = style.seekbarThumbSize.thumbStyle()
     applySeekbarPosition(style.seekbarPosition)
     binding.controls.setPadding(
-        (style.horizontalPaddingDp * density).toInt(),
-        (style.topPaddingDp * density).toInt(),
-        (style.horizontalPaddingDp * density).toInt(),
-        (style.bottomPaddingDp * density).toInt(),
+        ((if (isTvUiMode) 18 else 10) * density).toInt(),
+        ((if (isTvUiMode) 9 else 4) * density).toInt(),
+        ((if (isTvUiMode) 18 else 10) * density).toInt(),
+        ((if (isTvUiMode) 6 else 3) * density).toInt(),
     )
     binding.controls.elevation = style.panelElevationDp * density
     applySeekbarGeometry(style, density, metrics, thumb)
@@ -251,30 +251,22 @@ private fun MPVActivity.applySeekbarPosition(position: PlayerSeekbarPosition) {
 }
 
 private fun MPVActivity.applyPlayerControlLayout(style: PlayerUiCustomization) {
-    binding.controlsButtonGroup.gravity = Gravity.CENTER_VERTICAL or when (style.controlAlignment) {
-        PlayerControlAlignment.START -> Gravity.START
-        PlayerControlAlignment.CENTER -> Gravity.CENTER_HORIZONTAL
-        PlayerControlAlignment.END -> Gravity.END
-    }
-    val metrics = style.controlSize.controlMetrics()
+    val group = binding.controlsButtonGroup
     val density = resources.displayMetrics.density
-    val spacing = (style.controlSpacingDp * density).toInt()
-    val targetHeight = (metrics.heightDp * density).toInt()
-    val targetPadding = (metrics.paddingDp * density).toInt()
-    for (index in 0 until binding.controlsButtonGroup.childCount) {
-        val child = binding.controlsButtonGroup.getChildAt(index)
-        val isIcon = child is ShadowImageButton
-        val targetWidth = ((if (isIcon) metrics.iconWidthDp else metrics.textWidthDp) * density).toInt()
-        if (child.minimumWidth != targetWidth) child.minimumWidth = targetWidth
-        if (child.minimumHeight != targetHeight) child.minimumHeight = targetHeight
-        if (child.paddingLeft != targetPadding || child.paddingTop != targetPadding) {
-            child.setPadding(targetPadding, targetPadding, targetPadding, targetPadding)
-        }
-        child.background = playerBarButtonBackground(
-            child, style, themedPlayerDrawable(style.buttonTreatment.backgroundRes(isIcon)),
-        )
-        child.applyHorizontalControlMargins(spacing)
+    val height = ((if (isTvUiMode) 54 else 42) * density).toInt()
+    val padding = ((if (isTvUiMode) 10 else 7) * density).toInt()
+    group.gravity = Gravity.CENTER
+    for (index in 0 until group.childCount) {
+        val child = group.getChildAt(index)
+        child.minimumWidth = 0
+        child.minimumHeight = height
+        child.setPadding(padding, padding, padding, padding)
+        child.background = rzControlBackground()
+        child.applyHorizontalControlMargins(0)
     }
+    binding.rzBarTitle.textSize = if (isTvUiMode) 22f else 16f
+    binding.rzBarStatus.textSize = if (isTvUiMode) 13f else 11f
+    applyRzControlPage()
 }
 
 private fun View.applyHorizontalControlMargins(spacing: Int) {
@@ -288,25 +280,25 @@ private fun View.applyHorizontalControlMargins(spacing: Int) {
 
 private fun MPVActivity.applyPlayerTimeLayout(style: PlayerUiCustomization) {
     val row = binding.controlsContentRow
-    val controls = (binding.controlsButtonGroup.parent as? android.widget.HorizontalScrollView) ?: binding.controlsButtonGroup
+    val controls = binding.controlsButtonGroup
     val time = binding.playbackTimeGroup
-    val expected = if (style.timePosition == PlayerTimePosition.START) {
-        listOf(time, controls)
-    } else {
-        listOf(controls, time)
-    }
-    val current = (0 until row.childCount).map(row::getChildAt)
-    if (current != expected) {
+    val expected = listOf(time, controls)
+    if ((0 until row.childCount).map(row::getChildAt) != expected) {
         row.removeAllViews()
         expected.forEach(row::addView)
     }
-
-    val gap = (style.timeControlGapDp * resources.displayMetrics.density).toInt()
     controls.updateLayoutParams<LinearLayout.LayoutParams> {
-        marginStart = if (style.timePosition == PlayerTimePosition.START) gap else 0
-        marginEnd = if (style.timePosition == PlayerTimePosition.END) gap else 0
+        width = ViewGroup.LayoutParams.MATCH_PARENT
+        weight = 0f
+        marginStart = 0
+        marginEnd = 0
     }
-    applyTimePresentation(style.timePresentation)
+    time.updateLayoutParams<LinearLayout.LayoutParams> {
+        width = ViewGroup.LayoutParams.WRAP_CONTENT
+        gravity = Gravity.END
+    }
+    time.background = null
+    time.setPadding(0, 0, 0, 0)
     renderPlayerBarTime(psc.positionSec, psc.durationSec)
 }
 
@@ -360,22 +352,6 @@ internal fun MPVActivity.applyPlayerControlOrderAndVisibility(
     forceThemeRefresh: Boolean = false,
 ) {
     updateTopActionPlacement(forceThemeRefresh)
-    val group = binding.controlsButtonGroup
-    reorderPlayerBarGroupIfNeeded(group, style.controlOrder)
-
-    PlayerBarControl.entries.forEach { control ->
-        val view = playerBarControlView(control)
-        val baseVisible = isControlAvailableForCurrentMedia(control)
-        val obeysPlayerbarVisibility = topActionsInPlayerBar ||
-            (control != PlayerBarControl.SETTINGS && control != PlayerBarControl.PICTURE_IN_PICTURE)
-        view.setVisibilityIfChanged(
-            if (baseVisible && (!obeysPlayerbarVisibility || style.isControlVisible(control))) {
-                View.VISIBLE
-            } else {
-                View.GONE
-            },
-        )
-    }
     applyRzControlPage()
     val controls = dpadButtons()
     if (btnSelected >= controls.size) {
@@ -504,31 +480,18 @@ private fun MPVActivity.dynamicPlayerControlAvailability(control: PlayerBarContr
 }
 
 private fun MPVActivity.applyPlayerPanelSurface(style: PlayerUiCustomization) {
-    val start = themedColor(R.attr.mpvOverlayStart, R.color.tv_surface)
-    val center = themedColor(R.attr.mpvOverlayCenter, R.color.tv_surface)
-    val end = themedColor(R.attr.mpvOverlayEnd, R.color.tv_surface)
-    val flat = themedColor(R.attr.mpvSurfaceStrongEnd, R.color.tv_surface)
+    val opacity = style.panelOpacityPercent.coerceIn(0, 100)
+    val upper = Color.rgb(32, 29, 27).withOpacity(opacity)
+    val lower = Color.rgb(13, 14, 17).withOpacity(opacity)
     val colors = when (style.surface) {
-        PlayerPanelSurface.GLASS -> if (style.gradientEnabled) {
-            intArrayOf(start, center, end)
-        } else {
-            intArrayOf(center, center)
-        }
-        PlayerPanelSurface.FLAT -> intArrayOf(flat, flat)
+        PlayerPanelSurface.GLASS -> if (style.gradientEnabled) intArrayOf(upper, lower) else intArrayOf(lower, lower)
+        PlayerPanelSurface.FLAT -> intArrayOf(lower, lower)
         PlayerPanelSurface.TRANSPARENT -> intArrayOf(Color.TRANSPARENT, Color.TRANSPARENT)
-    }.map { color -> color.withOpacity(style.panelOpacityPercent) }.toIntArray()
-    val stroke = themedColor(R.attr.mpvStrokeStrong, R.color.tv_stroke_strong)
-    binding.controls.background = GradientDrawable(
-        GradientDrawable.Orientation.TOP_BOTTOM,
-        colors,
-    ).apply {
-        cornerRadius = resources.displayMetrics.density * style.cornerRadiusDp
-        if (style.panelOutlineEnabled) {
-            setStroke(
-                (resources.displayMetrics.density * style.panelOutlineWidthDp).toInt().coerceAtLeast(1),
-                stroke,
-            )
-        }
+    }
+    binding.controls.background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, colors).apply {
+        cornerRadius = resources.displayMetrics.density * 14f
+        if (style.panelOutlineEnabled && style.surface != PlayerPanelSurface.TRANSPARENT)
+            setStroke((resources.displayMetrics.density).toInt().coerceAtLeast(1), 0x24FFFFFF)
     }
     binding.controlsScrim.background = if (style.scrimStrengthPercent > 0) {
         GradientDrawable(

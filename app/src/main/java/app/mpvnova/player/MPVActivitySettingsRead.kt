@@ -232,7 +232,7 @@ internal fun MPVActivity.readSubFilterSettings(prefs: SharedPreferences) {
             .putInt("sub_scale_steps_version", SUB_SCALE_STEPS_VERSION)
             .apply()
     }
-    subtitleState.persistSubFilters = prefs.getBoolean("persist_sub_filters", false)
+    subtitleState.persistSubFilters = true
     if (subtitleState.persistSubFilters) {
         subtitleState.subScaleLevel = migratedScaleLevel
         subtitleState.subPosLevel = nearestSubPositionIndex(

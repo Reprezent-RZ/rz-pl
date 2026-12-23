@@ -28,6 +28,18 @@
         android:textColor="@color/tv_text_dim"
         android:textSize="12sp" />
 
+    <Button
+        android:id="@+id/rzSettingsLevelButton"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:minHeight="44dp"
+        android:background="@drawable/bg_tv_player_button"
+        android:focusable="true"
+        android:text="@string/rz_settings_level"
+        android:textAllCaps="false"
+        android:textColor="@color/tv_text" />
+
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/shellSettingsOverviewGrid"
         android:layout_width="match_parent"

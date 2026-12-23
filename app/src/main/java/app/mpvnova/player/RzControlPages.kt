@@ -1,109 +1,34 @@
 package app.mpvnova.player
 
 import android.view.View
+import android.widget.LinearLayout
 
+// Fixed seven-button bar. Do not hide video controls based on a transient audio-only event.
 internal fun MPVActivity.applyRzControlPage() {
-    val advanced = binding.rzMoreBtn.tag == true
     val group = binding.controlsButtonGroup
-
-    val basic = setOf(
-        R.id.playBtn,
-        R.id.rzStopBtn,
-        R.id.rzRewindBtn,
-        R.id.rzForwardBtn,
-        R.id.cycleAudioBtn,
-        R.id.cycleSubsBtn,
-        R.id.rzAspectBtn
-    )
-
+    val order = listOf<View>(binding.rzRewindBtn, binding.playBtn, binding.rzForwardBtn,
+        binding.cycleAudioBtn, binding.cycleSubsBtn, binding.rzAspectBtn, binding.rzMoreBtn)
     for (i in 0 until group.childCount) {
         val child = group.getChildAt(i)
-        if (child === binding.rzMoreBtn) continue
-
-        if (child.id in setOf(
-            R.id.rzStopBtn,
-            R.id.rzRewindBtn,
-            R.id.rzForwardBtn
-        )) {
-            child.visibility =
-                if (advanced) View.GONE else View.VISIBLE
-        } else if (child === binding.rzAspectBtn) {
-            child.visibility =
-                if (!advanced && !useAudioUI) View.VISIBLE
-                else View.GONE
-        } else if ((child.id in basic) == advanced) {
-            child.visibility = View.GONE
-        }
+        child.setVisibilityIfChanged(if (child in order) View.VISIBLE else View.GONE)
     }
-
-    binding.rzMoreBtn.visibility = View.VISIBLE
-    binding.rzMoreBtn.setImageResource(
-        if (advanced) R.drawable.ic_rz_back
-        else R.drawable.ic_rz_more
-    )
-
-    val order = if (advanced) {
-        listOf(
-            binding.rzMoreBtn,
-            binding.cycleDecoderBtn,
-            binding.cycleSpeedBtn,
-            binding.videoFiltersBtn,
-            binding.statsToggleBtn,
-            binding.verticalScaleBtn,
-            binding.subAdjustBtn,
-            binding.shadersBtn,
-            binding.voiceBoostBtn,
-            binding.volumeBoostBtn,
-            binding.nightModeBtn,
-            binding.prevBtn,
-            binding.nextBtn,
-            binding.nextChapterBtn,
-            binding.topMenuBtn,
-            binding.topPiPBtn
-        )
-    } else {
-        listOf(
-            binding.playBtn,
-            binding.rzStopBtn,
-            binding.rzRewindBtn,
-            binding.rzForwardBtn,
-            binding.cycleAudioBtn,
-            binding.cycleSubsBtn,
-            binding.rzAspectBtn,
-            binding.rzMoreBtn
-        )
-    }
-
-    var index = 0
-    for (view in order) {
-        if (view.parent !== group || view.visibility != View.VISIBLE) continue
-        if (group.indexOfChild(view) != index) {
+    order.forEachIndexed { index, view ->
+        if (view.parent === group && group.indexOfChild(view) != index) {
+            val params = view.layoutParams
             group.removeView(view)
-            group.addView(view, index)
+            group.addView(view, index, params)
         }
-        index++
+        val params = view.layoutParams as LinearLayout.LayoutParams
+        if (params.width != 0 || params.weight != 1f) {
+            params.width = 0
+            params.weight = 1f
+            params.marginStart = 0
+            params.marginEnd = 0
+            view.layoutParams = params
+        }
     }
+    binding.rzMoreBtn.setImageResource(R.drawable.ic_rz_more)
+    binding.topControls.visibility = View.GONE
 }
 
-internal fun MPVActivity.toggleRzControlPage() {
-    val advanced = binding.rzMoreBtn.tag != true
-    binding.rzMoreBtn.tag = advanced
-
-    applyPlayerControlOrderAndVisibility()
-
-    val controls = dpadButtons()
-    btnSelected = controls.indexOf(binding.rzMoreBtn)
-    updateSelectedDpadButton(controls)
-
-    val group = binding.controlsButtonGroup
-    group.animate().cancel()
-    group.alpha = 0.65f
-    group.translationX =
-        (if (advanced) 20f else -20f) *
-        resources.displayMetrics.density
-    group.animate()
-        .alpha(1f)
-        .translationX(0f)
-        .setDuration(180L)
-        .start()
-}
+internal fun MPVActivity.toggleRzControlPage() = openRzMoreMenu()

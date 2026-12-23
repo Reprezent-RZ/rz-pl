@@ -5,6 +5,8 @@ import androidx.core.view.isVisible
 
 internal fun MPVActivity.updatePlayerTitleOverlay() {
     val title = currentVideoTitle?.trim().orEmpty()
+    binding.rzBarTitle.setTextIfChanged(title)
+    binding.rzBarTitle.visibility = if (!useAudioUI && showMediaTitle && title.isNotBlank()) View.VISIBLE else View.GONE
     if (!shouldShowPlayerTitleOverlay(title)) {
         hidePlayerTitleOverlay()
         if (shouldPrefetchPlayerTitle(title)) {
@@ -40,7 +42,7 @@ private fun MPVActivity.shouldShowPlayerTitleOverlay(title: String): Boolean {
     val playerAllowsTitle = playbackAllowsTitle && contentAllowsTitle
     val dialogAllowsTitle =
         !overlayChrome.hasOpenDialog || playerTextStylePreviewActive
-    val controlsAllowTitle = binding.controls.isVisible || shouldShowTitleWhileControlsHidden()
+    val controlsAllowTitle = playerTextStylePreviewActive || (!binding.controls.isVisible && shouldShowTitleWhileControlsHidden())
     return playerAllowsTitle && dialogAllowsTitle && controlsAllowTitle
 }
 

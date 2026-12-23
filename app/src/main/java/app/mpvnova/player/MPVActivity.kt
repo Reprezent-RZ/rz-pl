@@ -37,6 +37,7 @@ open class MPVActivity : AppCompatActivity() {
     internal val overlayChrome = PlayerOverlayChromeState(::hidePlayerToast)
     internal val dialogCache = PlayerDialogCache()
     internal val subtitleState = PlayerSubtitleState(::updateSubtitleControlsPosition)
+    internal val rzDirectSubtitles by lazy { RzDirectSubtitles(this) }
     internal val audioFilters = AudioFilterState()
     internal val audioSession = AudioFocusDelayState(::onAudioFocusChange)
     internal val videoAdjustments = VideoAdjustmentState()
@@ -301,6 +302,7 @@ open class MPVActivity : AppCompatActivity() {
         Log.v(MPV_ACTIVITY_TAG, "Exiting.")
         activityIsDestroying = true
         activityIsForeground = false
+        rzDirectSubtitles.stop()
         player.removeObserver(mpvEventObserver)
         removeMpvLogObserver(mpvLogObserver)
         unregisterAppUpdateAvailabilityObserver()
@@ -368,6 +370,7 @@ open class MPVActivity : AppCompatActivity() {
         updateMediaSessionNow()
 
         activityIsForeground = false
+        rzDirectSubtitles.stop()
         cancelTrackListUiRefresh()
         cancelSkipButtonAutoHide()
         decoderFallback.onPause(eventUiHandler, resumePlayback = shouldBackground && !isFinishing) {

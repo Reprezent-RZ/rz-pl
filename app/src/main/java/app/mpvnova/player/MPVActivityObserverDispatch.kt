@@ -126,6 +126,7 @@ private val METADATA_UI_HANDLERS: Map<String, MPVActivity.() -> Unit> = mapOf(
             refreshSubWidthAssOverrides()
         }
         refreshSubPickerAfterTrackChange()
+        rzDirectSubtitles.refresh()
     },
     "current-tracks/video/image" to {
         updateAudioUI()

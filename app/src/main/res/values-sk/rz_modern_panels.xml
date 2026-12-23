@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rz_track_unknown_language">Neznámy jazyk</string>
+    <string name="rz_track_style">Vzhľad titulkov</string>
+    <string name="rz_more_info">Informácie</string>
+    <string name="rz_direct_text_subtitles_title">Textové titulky v priamom režime</string>
+    <string name="rz_direct_text_subtitles_summary">Zobraziť textové titulky, keď ich priamy výstup nedokáže vykresliť.</string>
+    <string name="rz_settings_level">Zobrazenie nastavení</string>
+    <string name="rz_settings_level_current">Zobrazenie nastavení: %1$s</string>
+    <string name="rz_settings_level_basic">Základné</string>
+    <string name="rz_settings_level_medium">Stredné</string>
+    <string name="rz_settings_level_advanced">Pokročilé</string>
+</resources>

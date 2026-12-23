@@ -394,7 +394,46 @@ internal fun MPVActivity.buildPlayerDrawerRows(tab: DrawerTab): List<PlayerDrawe
         DrawerTab.NETWORK -> NetworkSetting.entries.forEach { rows.add(PlayerDrawerRow.Network(it)) }
         DrawerTab.INTERFACE -> addInterfaceRows(rows)
     }
-    return rows
+    val level = rzSettingsLevel(this)
+    if (level == RzSettingsLevel.ADVANCED) return rows
+    val advancedActions = setOf(
+        PlayerDrawerAction.HI10P_FALLBACK, PlayerDrawerAction.VIDEO_EDGE_CLEANUP,
+        PlayerDrawerAction.UPSCALING_FILTER, PlayerDrawerAction.DOWNSCALING_FILTER,
+        PlayerDrawerAction.TEMPORAL_FILTER, PlayerDrawerAction.INTERPOLATION,
+        PlayerDrawerAction.SHADERS,
+    )
+    val basicActions = setOf(
+        PlayerDrawerAction.DECODER, PlayerDrawerAction.PREFERRED_DECODER, PlayerDrawerAction.ASPECT,
+        PlayerDrawerAction.CONTRAST, PlayerDrawerAction.BRIGHTNESS,
+        PlayerDrawerAction.AUDIO_TRACK, PlayerDrawerAction.OPEN_AUDIO, PlayerDrawerAction.AUDIO_DELAY,
+        PlayerDrawerAction.OPEN_SUB, PlayerDrawerAction.SEARCH_SUBTITLES, PlayerDrawerAction.SUB_TRACK,
+        PlayerDrawerAction.SUB_DELAY, PlayerDrawerAction.PLAYLIST, PlayerDrawerAction.PLAYBACK_SPEED,
+        PlayerDrawerAction.CHAPTER_PICKER, PlayerDrawerAction.CHAPTER_PREV, PlayerDrawerAction.CHAPTER_NEXT,
+        PlayerDrawerAction.SEGMENT_SKIPPING, PlayerDrawerAction.SEEK_STEP, PlayerDrawerAction.BACKGROUND_PLAY,
+        PlayerDrawerAction.APPEARANCE_COLORS,
+    )
+    val basicPrefs = setOf(
+        PlayerDrawerPreference.DECODER_AUTO_FALLBACK, PlayerDrawerPreference.SAVE_POSITION,
+        PlayerDrawerPreference.LOCAL_AUTO_NEXT, PlayerDrawerPreference.KEEP_CONTROLS_VISIBLE,
+        PlayerDrawerPreference.SHOW_CLOCK, PlayerDrawerPreference.EXIT_DOUBLE_BACK,
+    )
+    val advancedPrefs = setOf(
+        "HI10P_FALLBACK", "MPEG2_SOFTWARE_FALLBACK", "AUTOPAUSE_HI10P", "SEEK_KEYS_INPUTCONF",
+    )
+    fun actionVisible(action: PlayerDrawerAction) = action !in advancedActions &&
+        (level != RzSettingsLevel.BASIC || action in basicActions)
+    return rows.filter { row ->
+        when (row) {
+            is PlayerDrawerRow.Button -> actionVisible(row.button.action)
+            is PlayerDrawerRow.ButtonPair -> actionVisible(row.left.action) && actionVisible(row.right.action)
+            is PlayerDrawerRow.Option -> actionVisible(row.option.action)
+            is PlayerDrawerRow.Preference -> row.preference.name !in advancedPrefs &&
+                (level != RzSettingsLevel.BASIC || row.preference in basicPrefs)
+            PlayerDrawerRow.Stats -> false
+            is PlayerDrawerRow.Network -> level != RzSettingsLevel.BASIC
+            is PlayerDrawerRow.Spacer -> level != RzSettingsLevel.BASIC
+        }
+    }
 }
 
 private fun addProcessingRows(rows: MutableList<PlayerDrawerRow>) {
@@ -491,8 +530,6 @@ private fun addInterfaceRows(rows: MutableList<PlayerDrawerRow>) {
     rows.addOption(PlayerDrawerOption.APPEARANCE_COLORS)
     rows.addOption(PlayerDrawerOption.TITLE_STYLE)
     rows.addOption(PlayerDrawerOption.PLAYER_UI_STYLE)
-    rows.addPref(PlayerDrawerPreference.TOP_ACTIONS_IN_PLAYERBAR)
-    rows.addPref(PlayerDrawerPreference.DPAD_UP_JUMPS_TOP)
     rows.addPref(PlayerDrawerPreference.AUTOPAUSE_CONTROLS)
     rows.addPref(PlayerDrawerPreference.KEEP_CONTROLS_VISIBLE)
     rows.addOption(PlayerDrawerOption.SCREENSAVER)

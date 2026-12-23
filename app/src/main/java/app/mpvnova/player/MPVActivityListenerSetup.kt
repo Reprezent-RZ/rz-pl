@@ -12,8 +12,8 @@ import androidx.core.view.WindowInsetsCompat
 internal fun MPVActivity.bindClickListeners() = with(binding) {
     prevBtn.setOnClickListener { playlistPrev() }
     nextBtn.setOnClickListener { playlistNext() }
-    cycleAudioBtn.setOnClickListener { pickAudio() }
-    cycleSubsBtn.setOnClickListener { pickSub() }
+    cycleAudioBtn.setOnClickListener { openRzTrackPicker("audio") }
+    cycleSubsBtn.setOnClickListener { openRzTrackPicker("sub") }
     playBtn.setOnClickListener { togglePauseFromUser() }
     rzMoreBtn.setOnClickListener { toggleRzControlPage() }
     rzStopBtn.setOnClickListener {
@@ -107,7 +107,6 @@ internal fun MPVActivity.bindTouchAndInsetsListeners() {
     // The upstream player has only D-pad/key handlers for revealing hidden controls.
     // Handle unclaimed taps on the video surface, not on its real child controls.
     if (!isTvUiMode) {
-        rzAdaptTouchControls()
         binding.outside.setOnClickListener { toggleControls() }
         val detector = GestureDetector(this, object : GestureDetector.SimpleOnGestureListener() {
             override fun onDown(event: MotionEvent): Boolean = true

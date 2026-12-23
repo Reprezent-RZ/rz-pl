@@ -4,7 +4,7 @@ import android.content.SharedPreferences
 
 internal fun MPVActivity.readPlayerUiSettings(prefs: SharedPreferences, values: Map<String, *>) {
     controlsAtBottom = true
-    topActionsInPlayerBar = prefs.getBoolean(PREF_TOP_ACTIONS_IN_PLAYERBAR, false)
+    topActionsInPlayerBar = true
     showMediaTitle = true
     playerTitleStyle = PlayerTitleStyleStore.read(values)
     showClockOverlay = prefs.getBoolean("display_clock_overlay", true)

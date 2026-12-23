@@ -50,7 +50,7 @@ private fun MPVActivity.handleDrawerInterfacePreference(
     when (preference) {
         PlayerDrawerPreference.KEEP_CONTROLS_VISIBLE -> keepControlsVisibleWhilePaused = newValue
         PlayerDrawerPreference.TOP_ACTIONS_IN_PLAYERBAR -> {
-            topActionsInPlayerBar = newValue
+            topActionsInPlayerBar = true
             if (newValue) {
                 dpadUpJumpsToTopControls = false
                 getDefaultSharedPreferences(applicationContext).edit()

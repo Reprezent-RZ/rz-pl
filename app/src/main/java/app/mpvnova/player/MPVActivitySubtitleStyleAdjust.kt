@@ -4,6 +4,10 @@ internal fun MPVActivity.adjustSubtitleStyle(
     control: SubtitleStyleDialog.Control,
     delta: Int,
 ): SubtitleStyleDialog.State {
+    if (control != SubtitleStyleDialog.Control.MASTER &&
+        control != SubtitleStyleDialog.Control.IMAGE_SUB_GRAYSCALE) {
+        subtitleState.customSubStyleEnabled = true
+    }
     if (!adjustSubtitleColorControl(control, delta) && !adjustSubtitleToggleControl(control))
         adjustSubtitleValueControl(control, delta)
     applyCustomSubtitleStyle()

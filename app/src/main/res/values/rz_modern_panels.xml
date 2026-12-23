@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rz_track_unknown_language">Unknown language</string>
+    <string name="rz_track_style">Subtitle appearance</string>
+    <string name="rz_more_info">Information</string>
+    <string name="rz_direct_text_subtitles_title">Text subtitles in direct mode</string>
+    <string name="rz_direct_text_subtitles_summary">Draw text subtitles only when the direct renderer cannot compose them.</string>
+    <string name="rz_settings_level">Settings level</string>
+    <string name="rz_settings_level_current">Settings level: %1$s</string>
+    <string name="rz_settings_level_basic">Basic</string>
+    <string name="rz_settings_level_medium">Intermediate</string>
+    <string name="rz_settings_level_advanced">Advanced</string>
+</resources>
