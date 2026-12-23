@@ -6,6 +6,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:baselineAligned="false"
+    android:background="?attr/mpvWindowStart"
     android:orientation="horizontal"
     tools:context=".MainActivity">
 
@@ -15,7 +16,7 @@
         android:layout_width="0dp"
         android:layout_height="match_parent"
         android:layout_weight="0.25"
-        android:background="@drawable/bg_tv_panel_card"
+        android:background="@android:color/transparent"
         android:orientation="vertical"
         android:paddingStart="16dp"
         android:paddingTop="24dp"
@@ -131,7 +132,7 @@
         android:id="@+id/shellCompactTopBar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@drawable/bg_tv_panel_card"
+        android:background="@android:color/transparent"
         android:orientation="vertical"
         android:paddingStart="16dp"
         android:paddingTop="12dp"
@@ -170,21 +171,7 @@
                 tools:text="v2026-12-09" />
         </LinearLayout>
 
-        <HorizontalScrollView
-            android:id="@+id/shellCompactRailScroll"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:overScrollMode="never"
-            android:scrollbars="none">
 
-            <LinearLayout
-                android:id="@+id/shellCompactRailContainer"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal" />
-        </HorizontalScrollView>
     </LinearLayout>
 
     <!-- 1dp Hairline divider -->
@@ -209,7 +196,7 @@
             android:id="@+id/shellPanelCard"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:background="@drawable/bg_tv_panel_card"
+            android:background="@android:color/transparent"
             android:clipChildren="true"
             android:orientation="vertical">
 
@@ -314,5 +301,24 @@
             </FrameLayout>
         </LinearLayout>
     </FrameLayout>
+
+    <!-- Always-visible compact navigation; no horizontal pill scrolling. -->
+    <HorizontalScrollView
+        android:id="@+id/shellCompactRailScroll"
+        android:layout_width="match_parent"
+        android:layout_height="60dp"
+        android:background="?attr/mpvSurfaceStrongEnd"
+        android:fillViewport="true"
+        android:overScrollMode="never"
+        android:scrollbars="none"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:id="@+id/shellCompactRailContainer"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:gravity="center_vertical"
+            android:orientation="horizontal" />
+    </HorizontalScrollView>
 
 </LinearLayout>

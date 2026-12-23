@@ -40,7 +40,7 @@ internal class ShellPaneRecentFragment :
             onLongClick = ::showItemMenu,
             onRemove = ::removeItem,
             onLeftFromRow = { (activity as? MainActivity)?.returnFocusToRail() },
-            onUpFromFirstRow = { binding.shellRecentClearBtn.requestFocus() },
+            onUpFromFirstRow = { binding.shellRecentEmptyStorageBtn.requestFocus() },
             onRowFocused = { (activity as? MainActivity)?.notifyPaneFocused() },
         )
         binding.shellRecentList.setHasFixedSize(true)
@@ -70,7 +70,7 @@ internal class ShellPaneRecentFragment :
                     true
                 }
                 KeyEvent.KEYCODE_DPAD_DOWN -> {
-                    focusFirstRecentRow(binding.shellRecentList)
+                    binding.shellRecentEmptyStorageBtn.requestFocus()
                     true
                 }
                 KeyEvent.KEYCODE_DPAD_UP -> (activity as? MainActivity)?.isCompactLayout() != true
@@ -88,8 +88,14 @@ internal class ShellPaneRecentFragment :
                     (activity as? MainActivity)?.returnFocusToRail()
                     true
                 }
-                KeyEvent.KEYCODE_DPAD_UP -> (activity as? MainActivity)?.isCompactLayout() != true
-                KeyEvent.KEYCODE_DPAD_DOWN -> true
+                KeyEvent.KEYCODE_DPAD_UP -> {
+                    if (binding.shellRecentClearBtn.isVisible) binding.shellRecentClearBtn.requestFocus()
+                    else (activity as? MainActivity)?.isCompactLayout() != true
+                }
+                KeyEvent.KEYCODE_DPAD_DOWN -> {
+                    if (items.isNotEmpty()) focusFirstRecentRow(binding.shellRecentList)
+                    true
+                }
                 else -> false
             }
         }
@@ -103,10 +109,15 @@ internal class ShellPaneRecentFragment :
                     binding.shellRecentEmptyStorageBtn.requestFocus()
                     true
                 }
-                KeyEvent.KEYCODE_DPAD_UP -> (activity as? MainActivity)?.isCompactLayout() != true
-                KeyEvent.KEYCODE_DPAD_DOWN,
-                KeyEvent.KEYCODE_DPAD_RIGHT,
-                -> true
+                KeyEvent.KEYCODE_DPAD_UP -> {
+                    if (binding.shellRecentClearBtn.isVisible) binding.shellRecentClearBtn.requestFocus()
+                    else (activity as? MainActivity)?.isCompactLayout() != true
+                }
+                KeyEvent.KEYCODE_DPAD_DOWN -> {
+                    if (items.isNotEmpty()) focusFirstRecentRow(binding.shellRecentList)
+                    true
+                }
+                KeyEvent.KEYCODE_DPAD_RIGHT -> true
                 else -> false
             }
         }
@@ -403,3 +414,4 @@ internal class ShellPaneRecentFragment :
         const val COMPACT_V_PAD_DP = 16
     }
 }
+

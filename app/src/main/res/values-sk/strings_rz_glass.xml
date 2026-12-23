@@ -5,4 +5,12 @@
     <string name="rz_glass_aspect">Pomer</string>
     <string name="rz_glass_more">Viac</string>
     <string name="rz_glass_back">Späť</string>
+    <string name="rz_minimal_home">Domov</string>
+    <string name="rz_minimal_files">Súbory</string>
+    <string name="rz_minimal_network">Sieť</string>
+    <string name="rz_minimal_folder">Priečinok</string>
+    <string name="rz_minimal_url">URL</string>
+    <string name="rz_minimal_settings">Nastavenia</string>
+    <string name="rz_minimal_recent">Nedávno prehrávané</string>
+    <string name="rz_minimal_open_video">Otvoriť video</string>
 </resources>

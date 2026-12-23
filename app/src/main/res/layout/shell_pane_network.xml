@@ -33,7 +33,7 @@
                 android:maxLines="1"
                 android:text="@string/shell_nav_network"
                 android:textColor="@color/tv_text"
-                android:textSize="20sp"
+                android:textSize="24sp"
                 android:textStyle="bold" />
 
             <TextView
@@ -292,3 +292,4 @@
         </LinearLayout>
     </FrameLayout>
 </LinearLayout>
+

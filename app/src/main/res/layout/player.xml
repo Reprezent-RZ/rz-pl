@@ -230,13 +230,21 @@
                     android:gravity="center_vertical|start"
                     android:orientation="horizontal">
 
+                    <Space
+                        android:id="@+id/rzControlSpacer"
+                        android:layout_width="0dp"
+                        android:layout_height="1dp"
+                        android:layout_weight="1"
+                        android:focusable="false"
+                        android:importantForAccessibility="no" />
+
                     <app.mpvnova.player.ShadowImageButton
                         android:id="@+id/rzMoreBtn"
                         style="@style/MpvPlayer.ButtonBarIconButton"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:contentDescription="@string/rz_more_controls"
-                        app:srcCompat="@drawable/ic_rz_more"
+                        app:srcCompat="@drawable/ic_rz_minimal_more"
                         app:tint="@color/tv_text" />
 
                     <app.mpvnova.player.ShadowImageButton
@@ -285,7 +293,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:contentDescription="@string/track_subs"
-                        app:srcCompat="@drawable/ic_subtitles_black_24dp"
+                        app:srcCompat="@drawable/ic_rz_minimal_subs"
                         app:tint="@color/tv_text" />
 
                     <app.mpvnova.player.ShadowImageButton
@@ -294,7 +302,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:contentDescription="@string/track_audio"
-                        app:srcCompat="@drawable/ic_audiotrack_black_24dp"
+                        app:srcCompat="@drawable/ic_rz_minimal_audio"
                         app:tint="@color/tv_text" />
 
                     <Button
@@ -349,7 +357,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:contentDescription="@string/rz_stop"
-                        app:srcCompat="@drawable/ic_rz_stop"
+                        app:srcCompat="@drawable/ic_rz_minimal_stop"
                         app:tint="@color/tv_text" />
 
                     <app.mpvnova.player.ShadowImageButton
@@ -358,7 +366,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:contentDescription="@string/rz_rewind"
-                        app:srcCompat="@drawable/ic_rz_rewind"
+                        app:srcCompat="@drawable/ic_rz_minimal_rewind"
                         app:tint="@color/tv_text" />
 
                     <app.mpvnova.player.ShadowImageButton
@@ -367,7 +375,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:contentDescription="@string/rz_forward"
-                        app:srcCompat="@drawable/ic_rz_forward"
+                        app:srcCompat="@drawable/ic_rz_minimal_forward"
                         app:tint="@color/tv_text" />
 
                     <app.mpvnova.player.ShadowImageButton
@@ -376,7 +384,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:contentDescription="@string/aspect_ratio"
-                        app:srcCompat="@drawable/ic_rz_aspect"
+                        app:srcCompat="@drawable/ic_rz_minimal_aspect"
                         app:tint="@color/tv_text" />
 
                     <app.mpvnova.player.ShadowImageButton
@@ -923,9 +931,9 @@
             android:layout_height="wrap_content"
             android:layout_alignParentTop="true"
             android:layout_alignParentEnd="true"
-            android:layout_marginTop="20dp"
+            android:layout_marginTop="76dp"
             android:layout_marginEnd="20dp"
-            android:background="@drawable/bg_player_top"
+            android:background="@android:color/transparent"
             android:orientation="horizontal"
             android:padding="6dp"
             android:visibility="gone"
@@ -948,7 +956,7 @@
                 android:layout_height="wrap_content"
                 android:contentDescription="@string/action_settings"
                 android:padding="8dp"
-                app:srcCompat="@drawable/ic_settings_black_24dp"
+                app:srcCompat="@drawable/ic_rz_minimal_gear"
                 app:tint="@color/tv_text" />
         </LinearLayout>
 

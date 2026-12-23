@@ -9,7 +9,6 @@ import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.core.view.doOnPreDraw
-import androidx.appcompat.app.AlertDialog
 import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -40,7 +39,7 @@ internal class ShellPaneSettingsOverviewFragment :
         binding.shellSettingsOverviewGrid.setHasFixedSize(true)
         binding.shellSettingsOverviewGrid.itemAnimator = null
         val iconTintList = ColorStateList.valueOf(
-            resolveAttrOrColor(requireContext(), R.attr.mpvAccentHot, R.color.tv_purple_hot),
+            resolveAttrOrColor(requireContext(), R.attr.mpvTextDim, R.color.tv_text_dim),
         )
         binding.shellSettingsOverviewGrid.adapter = OverviewAdapter(
             entries = visibleEntries,
@@ -51,19 +50,24 @@ internal class ShellPaneSettingsOverviewFragment :
             spanCountProvider = { spanCount },
             onReturnToRail = { (activity as? MainActivity)?.returnFocusToRail() },
             onCardFocused = { (activity as? MainActivity)?.notifyPaneFocused() },
-            onReachLevel = { binding.rzSettingsLevelButton.requestFocus() },
+            onReachLevel = { selectedLevelView().requestFocus() },
         )
         updateLevelButton()
-        binding.rzSettingsLevelButton.setOnClickListener { chooseSettingsLevel() }
-        binding.rzSettingsLevelButton.setOnFocusChangeListener { _, focused ->
-            if (focused) (activity as? MainActivity)?.notifyPaneFocused()
-        }
-        binding.rzSettingsLevelButton.setOnKeyListener { _, key, event ->
-            if (event.action != KeyEvent.ACTION_DOWN) false
-            else when (key) {
-                KeyEvent.KEYCODE_DPAD_DOWN -> focusFirstPaneTarget()
-                KeyEvent.KEYCODE_DPAD_LEFT -> { (activity as? MainActivity)?.returnFocusToRail(); true }
-                else -> false
+        levelButtons().forEachIndexed { index, view ->
+            view.setOnClickListener { chooseSettingsLevel(RzSettingsLevel.entries[index]) }
+            view.setOnFocusChangeListener { _, focused ->
+                if (focused) (activity as? MainActivity)?.notifyPaneFocused()
+            }
+            view.setOnKeyListener { _, key, event ->
+                if (event.action != KeyEvent.ACTION_DOWN) false
+                else when (key) {
+                    KeyEvent.KEYCODE_DPAD_DOWN -> focusFirstPaneTarget()
+                    KeyEvent.KEYCODE_DPAD_LEFT -> if (index == 0) {
+                        (activity as? MainActivity)?.returnFocusToRail()
+                        true
+                    } else false
+                    else -> false
+                }
             }
         }
         activity?.findViewById<View>(R.id.settingsScrollbarThumb)?.let { thumb ->
@@ -84,29 +88,33 @@ internal class ShellPaneSettingsOverviewFragment :
     private fun visibleIndex(index: Int?): Int =
         visibleEntries.indexOfFirst { it.category.index == index }.coerceAtLeast(0)
 
+    private fun levelButtons() = listOf(
+        binding.rzSettingsLevelButton,
+        binding.rzSettingsLevelMedium,
+        binding.rzSettingsLevelAdvanced,
+    )
+
+    private fun selectedLevelView() = levelButtons()[rzSettingsLevel(requireContext()).ordinal]
+
     private fun updateLevelButton() {
-        binding.rzSettingsLevelButton.text = getString(
-            R.string.rz_settings_level_current, getString(rzSettingsLevel(requireContext()).labelRes)
-        )
+        val active = rzSettingsLevel(requireContext())
+        val context = requireContext()
+        val accent = resolveAttrOrColor(context, R.attr.mpvAccentHot, R.color.tv_purple_hot)
+        val muted = resolveAttrOrColor(context, R.attr.mpvTextDim, R.color.tv_text_dim)
+        levelButtons().forEachIndexed { index, view ->
+            val selected = index == active.ordinal
+            view.isActivated = selected
+            view.setTextColor(if (selected) accent else muted)
+        }
     }
 
-    private fun chooseSettingsLevel() {
-        val levels = RzSettingsLevel.entries
-        val current = rzSettingsLevel(requireContext())
-        AlertDialog.Builder(requireContext())
-            .setTitle(R.string.rz_settings_level)
-            .setSingleChoiceItems(levels.map { getString(it.labelRes) }.toTypedArray(), levels.indexOf(current)) { dialog, index ->
-                setRzSettingsLevel(requireContext(), levels[index])
-                val next = settingsEntriesForLevel()
-                visibleEntries = next
-                initialFocusIndex = visibleIndex(targetCategoryIndex)
-                (binding.shellSettingsOverviewGrid.adapter as? OverviewAdapter)?.replaceEntries(next)
-                updateLevelButton()
-                dialog.dismiss()
-                binding.rzSettingsLevelButton.requestFocus()
-            }
-            .setNegativeButton(android.R.string.cancel, null)
-            .show()
+    private fun chooseSettingsLevel(level: RzSettingsLevel) {
+        setRzSettingsLevel(requireContext(), level)
+        visibleEntries = settingsEntriesForLevel()
+        initialFocusIndex = visibleIndex(targetCategoryIndex)
+        (binding.shellSettingsOverviewGrid.adapter as? OverviewAdapter)?.replaceEntries(visibleEntries)
+        updateLevelButton()
+        selectedLevelView().requestFocus()
     }
 
     fun setTargetCategory(category: SettingsCategory) {
@@ -116,7 +124,7 @@ internal class ShellPaneSettingsOverviewFragment :
 
     override fun focusFirstPaneTarget(): Boolean {
         val grid = _binding?.shellSettingsOverviewGrid ?: return false
-        if (visibleEntries.isEmpty()) return binding.rzSettingsLevelButton.requestFocus()
+        if (visibleEntries.isEmpty()) return selectedLevelView().requestFocus()
         val targetPos = initialFocusIndex.coerceIn(0, visibleEntries.lastIndex)
         val existing = grid.findViewHolderForAdapterPosition(targetPos)?.itemView
         if (existing != null && existing.requestFocus()) return true
@@ -224,7 +232,7 @@ internal class ShellPaneSettingsOverviewFragment :
 
     companion object {
         private const val ARG_FOCUS_CATEGORY_INDEX = "focus_category_index"
-        private const val LANDSCAPE_COLUMNS = 2
+        private const val LANDSCAPE_COLUMNS = 1
         private const val COMPACT_COLUMNS = 1
         private const val FULL_H_PAD_DP = 24
         private const val FULL_TOP_PAD_DP = 22

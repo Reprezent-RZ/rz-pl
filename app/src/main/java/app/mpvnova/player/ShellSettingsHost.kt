@@ -45,8 +45,8 @@ internal object ShellSettingsHost {
     private const val COMPACT_PILL_HEIGHT_DP = 44
     private const val COMPACT_PILL_GAP_DP = 6
     private const val COMPACT_PILL_TEXT_SP = 13f
-    private const val PANEL_PADDING_FULL_DP = 24
-    private const val PANEL_PADDING_COMPACT_DP = 12
+    private const val PANEL_PADDING_FULL_DP = 10
+    private const val PANEL_PADDING_COMPACT_DP = 0
     private const val DIVIDER_MARGIN_FULL_DP = 24
     private const val DIVIDER_MARGIN_COMPACT_DP = 16
     private const val SETTINGS_PREF_H_PAD_DP = 18
@@ -67,6 +67,7 @@ internal object ShellSettingsHost {
     )
 
     fun isCompactConfiguration(config: Configuration): Boolean {
+        if ((config.uiMode and Configuration.UI_MODE_TYPE_MASK) == Configuration.UI_MODE_TYPE_TELEVISION) return false
         val widthDp = config.screenWidthDp.toFloat()
         return (widthDp > 0f && widthDp < COMPACT_WIDTH_DP) ||
             config.orientation == Configuration.ORIENTATION_PORTRAIT
@@ -109,6 +110,7 @@ internal object ShellSettingsHost {
         binding.shellRoot.orientation = if (compact) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
         binding.shellRailColumn.isVisible = !compact
         binding.shellCompactTopBar.isVisible = compact
+        binding.shellCompactRailScroll.isVisible = compact
         val mobile = compact && !context.rzIsTv()
         val header = binding.shellSubHeader
         val textGroup = binding.shellSubHeaderTitle.parent as LinearLayout
@@ -170,37 +172,57 @@ internal object ShellSettingsHost {
         val context = binding.root.context
         val container = binding.shellCompactRailContainer
         val entries = ShellMainCatalog.entries
-        var activePill: View? = null
-
-        if (container.childCount == entries.size) {
-            val activeColor = resolveAttrOrColor(context, R.attr.mpvTextPrimary, R.color.tv_text)
-            val dimColor = resolveAttrOrColor(context, R.attr.mpvTextDim, R.color.tv_text_dim)
-            entries.forEachIndexed { index, entry ->
-                val pill = container.getChildAt(index)
-                val active = entry.section == state.mainSection
-                pill.isActivated = active
-                (pill as? TextView)?.setTextColor(if (active) activeColor else dimColor)
-                if (active) activePill = pill
-            }
-        } else {
+        val accent = resolveAttrOrColor(context, R.attr.mpvAccentHot, R.color.tv_purple_hot)
+        val muted = resolveAttrOrColor(context, R.attr.mpvTextDim, R.color.tv_text_dim)
+        if (container.childCount != entries.size) {
             container.removeAllViews()
-            val gapPx = COMPACT_PILL_GAP_DP.dpToPx(context)
-            entries.forEachIndexed { index, entry ->
-                val active = entry.section == state.mainSection
-                val pill = createCompactPill(
-                    context = context,
-                    label = context.getString(entry.titleRes),
-                    active = active,
-                    hasMarginEnd = index < entries.lastIndex,
-                    gapPx = gapPx,
-                ) { onMainSelected(entry.section) }
-                if (active) activePill = pill
-                container.addView(pill)
+            entries.forEach { entry ->
+                val label = when (entry.section) {
+                    MainSection.RECENT -> R.string.rz_minimal_home
+                    MainSection.STORAGE -> R.string.rz_minimal_files
+                    MainSection.NETWORK -> R.string.rz_minimal_network
+                    MainSection.OPEN_FOLDER -> R.string.rz_minimal_folder
+                    MainSection.OPEN_URL -> R.string.rz_minimal_url
+                    MainSection.SETTINGS -> R.string.rz_minimal_settings
+                }
+                val icon = androidx.appcompat.widget.AppCompatImageView(context).apply {
+                    setImageResource(entry.iconRes)
+                    importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                    layoutParams = LinearLayout.LayoutParams(22.dpToPx(context), 22.dpToPx(context))
+                }
+                val text = TextView(context).apply {
+                    setText(label)
+                    textSize = 10f
+                    maxLines = 1
+                    ellipsize = android.text.TextUtils.TruncateAt.END
+                    gravity = Gravity.CENTER
+                    layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
+                        topMargin = 4.dpToPx(context)
+                    }
+                }
+                val tab = LinearLayout(context).apply {
+                    orientation = LinearLayout.VERTICAL
+                    gravity = Gravity.CENTER
+                    isFocusable = true
+                    isClickable = true
+                    contentDescription = context.getString(entry.titleRes)
+                    layoutParams = LinearLayout.LayoutParams(0, -1, 1f)
+                    setBackgroundResource(R.drawable.bg_rz_bottom_nav)
+                    setPadding(1.dpToPx(context), 3.dpToPx(context), 1.dpToPx(context), 3.dpToPx(context))
+                    addView(icon)
+                    addView(text)
+                    setOnClickListener { onMainSelected(entry.section) }
+                }
+                container.addView(tab)
             }
-            applyShellTextTreatment(container)
         }
-        activePill?.let { target ->
-            scrollCompactPillIntoView(binding.shellCompactRailScroll, target)
+        entries.forEachIndexed { index, entry ->
+            val tab = container.getChildAt(index) as LinearLayout
+            val active = entry.section == state.mainSection
+            tab.isActivated = active
+            (tab.getChildAt(0) as android.widget.ImageView).imageTintList =
+                android.content.res.ColorStateList.valueOf(if (active) accent else muted)
+            (tab.getChildAt(1) as TextView).setTextColor(if (active) accent else muted)
         }
     }
 

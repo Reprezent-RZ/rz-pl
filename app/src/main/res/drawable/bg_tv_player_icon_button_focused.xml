@@ -1,20 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item>
-        <shape android:shape="rectangle">
-            <corners android:radius="22dp" />
-            <solid android:color="?attr/mpvFocusWashSoft" />
-        </shape>
-    </item>
-    <item android:left="2dp" android:top="2dp" android:right="2dp" android:bottom="2dp">
-        <shape android:shape="rectangle">
-            <corners android:radius="22dp" />
-            <gradient
-                android:angle="270"
-                android:startColor="?attr/mpvFocusWash"
-                android:endColor="?attr/mpvFocusWashSoft"
-                android:type="linear" />
-            <stroke android:width="1.5dp" android:color="?attr/mpvStrokeFocus" />
-        </shape>
-    </item>
-</layer-list>
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="#32000000" />
+    <stroke android:width="2dp" android:color="?attr/mpvStrokeFocus" />
+    <corners android:radius="10dp" />
+</shape>

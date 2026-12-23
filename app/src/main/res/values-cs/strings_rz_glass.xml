@@ -5,4 +5,12 @@
     <string name="rz_glass_aspect">Poměr</string>
     <string name="rz_glass_more">Více</string>
     <string name="rz_glass_back">Zpět</string>
+    <string name="rz_minimal_home">Domů</string>
+    <string name="rz_minimal_files">Soubory</string>
+    <string name="rz_minimal_network">Síť</string>
+    <string name="rz_minimal_folder">Složka</string>
+    <string name="rz_minimal_url">URL</string>
+    <string name="rz_minimal_settings">Nastavení</string>
+    <string name="rz_minimal_recent">Nedávno přehrávané</string>
+    <string name="rz_minimal_open_video">Otevřít video</string>
 </resources>

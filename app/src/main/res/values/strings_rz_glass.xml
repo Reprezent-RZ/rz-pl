@@ -5,4 +5,12 @@
     <string name="rz_glass_aspect">Ratio</string>
     <string name="rz_glass_more">More</string>
     <string name="rz_glass_back">Back</string>
+    <string name="rz_minimal_home">Home</string>
+    <string name="rz_minimal_files">Files</string>
+    <string name="rz_minimal_network">Network</string>
+    <string name="rz_minimal_folder">Folder</string>
+    <string name="rz_minimal_url">URL</string>
+    <string name="rz_minimal_settings">Settings</string>
+    <string name="rz_minimal_recent">Recently played</string>
+    <string name="rz_minimal_open_video">Open video</string>
 </resources>

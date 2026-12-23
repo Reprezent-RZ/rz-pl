@@ -19,7 +19,7 @@ internal fun MPVActivity.applyRzControlPage() {
 
     for (i in 0 until group.childCount) {
         val child = group.getChildAt(i)
-        if (child === binding.rzMoreBtn) continue
+        if (child === binding.rzMoreBtn || child === binding.rzControlSpacer) continue
 
         if (child.id in setOf(
             R.id.rzStopBtn,
@@ -37,10 +37,11 @@ internal fun MPVActivity.applyRzControlPage() {
         }
     }
 
+    binding.rzControlSpacer.visibility = if (advanced) View.GONE else View.VISIBLE
     binding.rzMoreBtn.visibility = View.VISIBLE
     binding.rzMoreBtn.setImageResource(
-        if (advanced) R.drawable.ic_rz_back
-        else R.drawable.ic_rz_more
+        if (advanced) R.drawable.ic_rz_minimal_back
+        else R.drawable.ic_rz_minimal_more
     )
 
     val order = if (advanced) {
@@ -67,6 +68,7 @@ internal fun MPVActivity.applyRzControlPage() {
             binding.playBtn,
             binding.rzForwardBtn,
             binding.rzStopBtn,
+            binding.rzControlSpacer,
             binding.cycleAudioBtn,
             binding.cycleSubsBtn,
             binding.rzAspectBtn,

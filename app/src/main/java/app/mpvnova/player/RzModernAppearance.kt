@@ -4,31 +4,31 @@ import android.content.SharedPreferences
 
 /** Applied once on upgrade; does not touch any decoder, subtitle, seek or playback preferences. */
 internal fun SharedPreferences.migrateRzModernAppearance() {
-    val key = "rz_modern_glass_v1"
+    val key = "rz_modern_minimal_v2"
     if (getBoolean(key, false)) return
     ColorThemeCustomizationStore.write(this, ColorThemeCustomization.DEFAULT.copy(
         accentId = "amber",
         surfaceBase = ColorSurfaceBase.OBSIDIAN,
-        surfaceDepth = ColorSurfaceDepth.AIRY,
+        surfaceDepth = ColorSurfaceDepth.STANDARD,
         windowBackdrop = ColorWindowBackdrop.CLEAN,
-        borderStyle = ColorBorderStyle.DEFINED,
+        borderStyle = ColorBorderStyle.MINIMAL,
         dialogDim = ColorDialogDimStrength.LIGHT,
-        focusWash = ColorFocusWashStrength.VIVID,
+        focusWash = ColorFocusWashStrength.SUBTLE,
     ))
     // Keep the user's time mode, order, hidden controls and any other non-style choices.
     PlayerUiCustomizationStore.write(this, PlayerUiCustomizationStore.read(this).copy(
-        surface = PlayerPanelSurface.GLASS,
-        panelOpacityPercent = 78,
-        scrimStrengthPercent = 42,
-        gradientEnabled = true,
-        panelOutlineEnabled = true,
+        surface = PlayerPanelSurface.TRANSPARENT,
+        panelOpacityPercent = 0,
+        scrimStrengthPercent = 56,
+        gradientEnabled = false,
+        panelOutlineEnabled = false,
         cornerRadiusDp = 18,
-        widthPercent = 96,
+        widthPercent = 100,
         horizontalPaddingDp = 14,
         topPaddingDp = 8,
         bottomPaddingDp = 8,
         rowSpacingDp = 2,
-        verticalOffsetDp = 10,
+        verticalOffsetDp = 4,
         seekbarSize = PlayerSeekbarSize.THIN,
         seekbarPosition = PlayerSeekbarPosition.ABOVE,
         seekbarThumbSize = PlayerSeekbarThumbSize.SMALL,
@@ -41,10 +41,12 @@ internal fun SharedPreferences.migrateRzModernAppearance() {
         seekbarPlayedCustomHex = null,
         timePresentation = PlayerTimePresentation.PLAIN,
         timeTextSizeSp = 13,
-        controlSize = PlayerControlSize.COMPACT,
+        controlSize = PlayerControlSize.STANDARD,
         controlSpacingDp = 2,
-        buttonTreatment = PlayerButtonTreatment.SOFT,
-        buttonFocusOutlineWidthDp = 2,
+        primaryPlayIconSizePercent = 115,
+        iconTextOutlineEnabled = true,
+        buttonTreatment = PlayerButtonTreatment.MINIMAL,
+        buttonFocusOutlineWidthDp = 1,
         controlAlignment = PlayerControlAlignment.START,
     ))
     val title = PlayerTitleStyleStore.read(this)
@@ -65,9 +67,20 @@ internal fun SharedPreferences.migrateRzModernAppearance() {
             verticalOffsetDp = 16,
             manualPosition = false,
         ),
+        clock = title.clock.copy(sizeSp = 17f, weight = PlayerTitleWeight.MEDIUM),
+        endsAt = title.endsAt.copy(sizeSp = 11f),
         clockPanel = title.clockPanel.copy(
+            surface = PlayerPanelSurface.TRANSPARENT,
+            opacityPercent = 0,
+            gradientEnabled = false,
+            outlineEnabled = false,
+            elevationDp = 0,
+            horizontalPaddingDp = 4,
+            verticalPaddingDp = 2,
+            contentSpacingDp = 2,
             alignment = PlayerTitlePanelAlignment.END,
-            verticalOffsetDp = 76,
+            contentAlignment = PlayerTitlePanelAlignment.END,
+            verticalOffsetDp = 16,
             manualPosition = false,
         ),
         combinedPanels = false,

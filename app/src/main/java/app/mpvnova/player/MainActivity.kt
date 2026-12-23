@@ -109,6 +109,10 @@ class MainActivity :
         enableEdgeToEdge()
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        androidx.core.view.WindowCompat.getInsetsController(window, binding.root).apply {
+            isAppearanceLightStatusBars = false
+            isAppearanceLightNavigationBars = false
+        }
 
         preferences.registerOnSharedPreferenceChangeListener(appearancePreferenceListener)
         ShellSettingsHost.applyWindowInsets(binding)

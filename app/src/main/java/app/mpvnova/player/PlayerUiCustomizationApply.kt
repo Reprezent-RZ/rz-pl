@@ -269,8 +269,10 @@ private fun MPVActivity.applyPlayerControlLayout(style: PlayerUiCustomization) {
     val targetPadding = (metrics.paddingDp * density).toInt()
     for (index in 0 until binding.controlsButtonGroup.childCount) {
         val child = binding.controlsButtonGroup.getChildAt(index)
+        if (child === binding.rzControlSpacer) continue
         val isIcon = child is ShadowImageButton
-        val wideLabels = resources.configuration.screenWidthDp * style.widthPercent / 100 >= 880 &&
+        val wideLabels = isTvUiMode &&
+            resources.configuration.screenWidthDp * style.widthPercent / 100 >= 880 &&
             style.controlSize != PlayerControlSize.LARGE
         val label = if (wideLabels) when (child.id) {
             R.id.cycleAudioBtn -> getString(R.string.rz_glass_audio)
@@ -561,7 +563,10 @@ private fun MPVActivity.applyPlayerPanelSurface(style: PlayerUiCustomization) {
         }
         PlayerPanelSurface.FLAT -> intArrayOf(flat, flat)
         PlayerPanelSurface.TRANSPARENT -> intArrayOf(Color.TRANSPARENT, Color.TRANSPARENT)
-    }.map { color -> color.withOpacity(style.panelOpacityPercent) }.toIntArray()
+    }.map { color ->
+        if (style.surface == PlayerPanelSurface.TRANSPARENT) Color.TRANSPARENT
+        else color.withOpacity(style.panelOpacityPercent)
+    }.toIntArray()
     val stroke = themedColor(R.attr.mpvStrokeStrong, R.color.tv_stroke_strong)
     binding.controls.background = GradientDrawable(
         GradientDrawable.Orientation.TOP_BOTTOM,

@@ -421,21 +421,21 @@
 
     <!-- 2. Neutral & OLED Surface Bases -->
     <style name="MpvThemeOverlay.Surface.Obsidian">
-        <item name="mpvWindowStart">#FF0E1116</item>
-        <item name="mpvWindowCenter">#FF090B0E</item>
-        <item name="mpvWindowEnd">#FF050608</item>
-        <item name="mpvSurfaceStart">#E812151B</item>
-        <item name="mpvSurfaceEnd">#F20D1015</item>
-        <item name="mpvSurfaceAltStart">#B8191D25</item>
-        <item name="mpvSurfaceAltEnd">#A812161C</item>
+        <item name="mpvWindowStart">#FF101113</item>
+        <item name="mpvWindowCenter">#FF101113</item>
+        <item name="mpvWindowEnd">#FF101113</item>
+        <item name="mpvSurfaceStart">#E819191B</item>
+        <item name="mpvSurfaceEnd">#F2151517</item>
+        <item name="mpvSurfaceAltStart">#B81E1F21</item>
+        <item name="mpvSurfaceAltEnd">#A818191B</item>
         <item name="mpvSurfaceSoft">#12FFFFFF</item>
-        <item name="mpvSurfaceStrongStart">#F2161A22</item>
-        <item name="mpvSurfaceStrongEnd">#EC0E1117</item>
-        <item name="mpvHeroStart">#EA191E27</item>
-        <item name="mpvHeroEnd">#DE0E1117</item>
-        <item name="mpvOverlayStart">#E012151B</item>
-        <item name="mpvOverlayCenter">#D40F1218</item>
-        <item name="mpvOverlayEnd">#C80B0D12</item>
+        <item name="mpvSurfaceStrongStart">#F2222224</item>
+        <item name="mpvSurfaceStrongEnd">#EC171719</item>
+        <item name="mpvHeroStart">#EA232325</item>
+        <item name="mpvHeroEnd">#DE151517</item>
+        <item name="mpvOverlayStart">#E019191B</item>
+        <item name="mpvOverlayCenter">#D4171719</item>
+        <item name="mpvOverlayEnd">#C8131315</item>
     </style>
 
     <style name="MpvThemeOverlay.Surface.WarmCarbon">

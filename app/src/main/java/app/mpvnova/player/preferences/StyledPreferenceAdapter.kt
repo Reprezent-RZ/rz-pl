@@ -152,7 +152,7 @@ internal class StyledPreferenceAdapter(
                 textContainer.setPadding(textContainer.paddingLeft, vPad, textContainer.paddingRight, vPad)
             }
             title.setTextSize(TypedValue.COMPLEX_UNIT_SP, PREF_TITLE_TEXT_SP)
-            title.setTypeface(title.typeface, Typeface.BOLD)
+            title.setTypeface(title.typeface, Typeface.NORMAL)
             UiFont.applyToTextView(title)
         }
         itemView.findViewById<TextView>(android.R.id.summary)?.let { summary ->
@@ -332,9 +332,10 @@ private const val LIST_TOP_PADDING_DP = 10
 private const val LIST_BOTTOM_PADDING_DP = 14
 private const val LIST_VERTICAL_SPACE_DP = 8
 private const val PREF_ROW_H_PAD_DP = 16
-private const val PREF_ROW_V_PAD_DP = 11
-private const val PREF_ROW_MIN_HEIGHT_DP = 56
+private const val PREF_ROW_V_PAD_DP = 6
+private const val PREF_ROW_MIN_HEIGHT_DP = 48
 private const val PREF_TITLE_TEXT_SP = 14.5f
 private const val PREF_SUMMARY_TEXT_SP = 12f
 private const val SETTINGS_LIST_VIEW_CACHE_SIZE = 24
 private const val SETTINGS_PREFETCH_COUNT = 12
+
