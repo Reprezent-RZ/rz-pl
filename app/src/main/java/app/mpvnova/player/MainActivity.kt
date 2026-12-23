@@ -54,7 +54,6 @@ class MainActivity :
     private val updateManagerDelegate = lazy { AppUpdateManager(this) }
     private val updateManager by updateManagerDelegate
     private val rzUpdates by lazy { RzUpdateController(this) }
-    private var rzStartCheck = false
     private var checkedForUpdatesThisSession = false
     private var homeUpdateRunnable: Runnable? = null
     private var pendingPaneMountRunnable: Runnable? = null
@@ -104,7 +103,6 @@ class MainActivity :
         appliedThemeCustomization = AppearanceTheme.currentCustomization(this)
         appliedUiFont = UiFont.currentValue(this)
         super.onCreate(savedInstanceState)
-        rzStartCheck = savedInstanceState == null
 
         enableEdgeToEdge()
         binding = ActivityMainBinding.inflate(layoutInflater)
@@ -138,8 +136,7 @@ class MainActivity :
             recreate()
             return
         }
-        rzUpdates.resume(rzStartCheck)
-        rzStartCheck = false
+        rzUpdates.resume(true)
     }
 
     override fun onPause() {

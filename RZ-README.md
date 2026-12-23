@@ -37,3 +37,15 @@ Jedno ťuknutie na obraz: zobraziť/skryť ovládanie. Dvojité ťuknutie vľavo
 - RZ Installer (sk.rz.installer) číta najnovšie verejné vydanie Reprezent-RZ/rz-pl, vyberie správne ABI, overí SHA-256 ak je dostupné v GitHube, presný package a certifikát. Používateľ potvrdí inštaláciu v systéme. SK/CZ, bez natívnych knižníc.
 - Nový workflow je riadený ručne a iba zostaví testovacie APK; nič automaticky nezverejní.
 - Toto je pripravený zdroj, nie potvrdený zostavený Player 2.0. Gradle závislosti v aktuálnom prostredí neboli dostupné. Installer bol zostavený a overený, ale ešte neotestovaný na TV.
+
+
+## 3.0 – minimalistické rozhranie a aktualizácie
+
+[Stiahnuť RZ Player 3.0](https://github.com/Reprezent-RZ/rz-pl/releases/tag/v3.0).
+
+- Základ: testovaný RZ Player 2.7 Minimal Test 2; zachované prehrávacie jadro.
+- Jednotné rozhranie telefónu a TV a tri úrovne nastavení.
+- Preferovaný a náhradný jazyk zvuku a titulkov.
+- RZ aktualizácie z verejných GitHub Releases sa kontrolujú na pozadí pri otvorení aplikácie alebo externého prehrávania, najviac raz za 60 minút. Ručná kontrola zostáva k dispozícii.
+- Aktualizáciu možno potvrdiť, odložiť o 24 hodín alebo preskočiť konkrétnu verziu. Pred inštaláciou sa overuje balík, verzia, veľkosť, SHA-256 a podpis; samotnú inštaláciu potvrdzuje Android.
+- versionName 3.0-rz, versionCode 10000, package sk.rz.player.debug; existujúci podpis.

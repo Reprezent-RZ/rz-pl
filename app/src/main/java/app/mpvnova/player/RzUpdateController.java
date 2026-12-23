@@ -2,6 +2,11 @@ package app.mpvnova.player;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.os.Handler;
+import android.os.Looper;
+import java.lang.ref.WeakReference;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.Signature;
@@ -25,7 +30,7 @@ import java.util.Arrays;
 import java.util.Locale;
 import java.util.regex.Pattern;
 
-/** RZ-only updater. No worker, timer, service or playback Activity integration. */
+/** RZ-only updater shared by the home screen and playback activities. */
 public final class RzUpdateController {
     private static final String REPO = "Reprezent-RZ/rz-pl";
     private static final String BASE = "https://github.com/" + REPO + "/releases/download/";
@@ -33,10 +38,25 @@ public final class RzUpdateController {
     private static final long MAX = 250L * 1024 * 1024;
     private static final int REQUEST_PERMISSION = 7310, REQUEST_INSTALL = 7311;
     private static final Pattern VERSION = Pattern.compile("v?([0-9]{1,6}(?:\\.[0-9]{1,6}){1,3})(?:-rz)?");
-    private final MainActivity activity;
-    private boolean foreground, checked, checking, downloading, awaitingPermission, installing;
+    private static final Handler MAIN = new Handler(Looper.getMainLooper());
+    private static WeakReference<RzUpdateController> active = new WeakReference<>(null);
+    // Activity lifecycle and shared check arbitration always run on the main thread.
+    private static boolean globalChecking;
+    private static final String STATE = "rz_update_state_v1";
+    private static final String LAST_CHECK = "last_check", CACHED = "cached_release";
+    private static final String SNOOZE_TAG = "snooze_tag", SNOOZE_UNTIL = "snooze_until", SKIP_TAG = "skip_tag";
+    private final Activity activity;
+    private final SharedPreferences state;
+    private final Host host;
+    private boolean foreground, downloading, awaitingPermission, installing, hostDialogVisible;
+    private boolean manualPending;
+    private final Runnable retryPrompt = () -> maybePrompt(false);
+
+    public interface Host {
+        boolean mayPrompt();
+        void dialogVisibilityChanged(boolean showing);
+    }
     private volatile boolean destroyed, cancelDownload;
-    private Asset pending;
     private File readyApk;
     private AlertDialog prompt, progressDialog;
     private ProgressBar progress;
@@ -49,59 +69,144 @@ public final class RzUpdateController {
         }
     }
 
-    public RzUpdateController(MainActivity activity) { this.activity = activity; }
+    public RzUpdateController(Activity activity) { this(activity, null); }
+
+    public RzUpdateController(Activity activity, Host host) {
+        this.activity = activity;
+        this.host = host;
+        this.state = activity.getApplicationContext().getSharedPreferences(STATE, Context.MODE_PRIVATE);
+    }
 
     public void resume(boolean startup) {
         foreground = true;
-        if (startup && !checked) { checked = true; check(false); }
+        active = new WeakReference<>(this);
         if (!awaitingPermission && !installing && readyApk != null) installReady();
-        maybePrompt();
+        check(false);
     }
-    public void pause() { foreground = false; }
-    public void destroy() {
-        destroyed = true; cancelDownload = true; foreground = false;
+    public void pause() {
+        foreground = false;
+        MAIN.removeCallbacks(retryPrompt);
+        if (active.get() == this) active.clear();
+        // Backgrounding isn't a user decision about this release.
         if (prompt != null) prompt.dismiss();
+    }
+    public void destroy() {
+        pause();
+        destroyed = true; cancelDownload = true;
         if (progressDialog != null) progressDialog.dismiss();
         // Never remove the APK while Android's package installer could still be reading it.
         if (!installing && !awaitingPermission && readyApk != null) readyApk.delete();
     }
-    private boolean visible() { return foreground && !destroyed && !activity.isFinishing() && !activity.isDestroyed(); }
+    private boolean visible() {
+        return foreground && !destroyed && !activity.isFinishing() && !activity.isDestroyed() && active.get() == this;
+    }
     private void toast(int res) { if (visible()) Toast.makeText(activity, res, Toast.LENGTH_SHORT).show(); }
     private void post(Runnable action) { activity.runOnUiThread(() -> { if (!destroyed) action.run(); }); }
 
+    private Asset cached() {
+        try {
+            JSONObject json = new JSONObject(state.getString(CACHED, ""));
+            String tag = json.getString("tag"), name = json.getString("name"), url = json.getString("url"), sha = json.getString("sha");
+            long size = json.getLong("size");
+            String ver = version(tag);
+            if (compareVersions(tag, BuildConfig.VERSION_NAME) <= 0 ||
+                    size <= 0 || size > MAX || !sha.matches("[0-9a-fA-F]{64}") ||
+                    !url.equals(BASE + tag + "/" + name)) return null;
+            boolean compatible = name.equals("RZ-Player-" + ver + "-universal.apk");
+            for (String abi : Build.SUPPORTED_ABIS) compatible |= name.equals("RZ-Player-" + ver + "-" + abi + ".apk");
+            return compatible ? new Asset(tag, name, url, sha, size) : null;
+        } catch (Exception ignored) { return null; }
+    }
+
+    private static void cache(SharedPreferences state, Asset release) {
+        if (release == null) { state.edit().remove(CACHED).apply(); return; }
+        try {
+            state.edit().putString(CACHED, new JSONObject()
+                    .put("tag", release.tag).put("name", release.name).put("url", release.url)
+                    .put("sha", release.sha).put("size", release.size).toString()).apply();
+        } catch (Exception ignored) { state.edit().remove(CACHED).apply(); }
+    }
+
     public void check(boolean manual) {
-        if (destroyed || checking || downloading || installing || awaitingPermission) {
+        if (!visible() || downloading || installing || awaitingPermission || readyApk != null) {
             if (manual) toast(R.string.rz_update_checking);
             return;
         }
         if (prompt != null && prompt.isShowing()) return;
-        checking = true;
+        long now = System.currentTimeMillis();
+        if (globalChecking) {
+            if (manual) { manualPending = true; toast(R.string.rz_update_checking); }
+            return;
+        }
+        if (!manual && !RzUpdatePolicy.checkDue(now, state.getLong(LAST_CHECK, 0))) {
+            maybePrompt(false);
+            return;
+        }
+        globalChecking = true;
+        manualPending = manual;
+        state.edit().putLong(LAST_CHECK, now).apply();
         if (manual) toast(R.string.rz_update_checking);
+        final SharedPreferences sharedState = state;
         new Thread(() -> {
-            try {
-                Asset release = latest();
-                post(() -> {
-                    checking = false; pending = release;
-                    if (release == null) { if (manual) toast(R.string.rz_update_current); }
-                    else maybePrompt();
-                });
-            } catch (Exception e) {
-                post(() -> { checking = false; if (manual) toast(R.string.rz_update_failed_check); });
-            }
+            Asset release = null;
+            boolean succeeded = false;
+            try { release = latest(); succeeded = true; } catch (Exception ignored) {}
+            final Asset result = release;
+            final boolean ok = succeeded;
+            MAIN.post(() -> {
+                globalChecking = false;
+                if (ok) cache(sharedState, result);
+                RzUpdateController current = active.get();
+                if (current == null || !current.visible()) return;
+                boolean requested = current.manualPending;
+                current.manualPending = false;
+                if (!ok) {
+                    if (requested) current.toast(R.string.rz_update_failed_check);
+                } else if (result == null) {
+                    if (requested) current.toast(R.string.rz_update_current);
+                } else current.maybePrompt(requested);
+            });
         }, "rz-release-check").start();
     }
 
-    private void maybePrompt() {
-        if (!visible() || pending == null || downloading || installing || awaitingPermission || readyApk != null || (prompt != null && prompt.isShowing())) return;
-        Asset a = pending; pending = null;
+    private void defer(Asset a, long duration) {
+        state.edit().putString(SNOOZE_TAG, a.tag).putLong(SNOOZE_UNTIL, System.currentTimeMillis() + duration).apply();
+    }
+
+    private void updateHostDialogState() {
+        boolean showing = (prompt != null && prompt.isShowing()) ||
+                (progressDialog != null && progressDialog.isShowing());
+        if (host != null && showing != hostDialogVisible) {
+            hostDialogVisible = showing;
+            host.dialogVisibilityChanged(showing);
+        }
+    }
+
+    private void maybePrompt(boolean manual) {
+        MAIN.removeCallbacks(retryPrompt);
+        if (!visible() || downloading || installing || awaitingPermission || readyApk != null || (prompt != null && prompt.isShowing())) return;
+        Asset a = cached();
+        if (a == null || (!manual && !RzUpdatePolicy.offerDue(a.tag, System.currentTimeMillis(),
+                state.getString(SKIP_TAG, ""), state.getString(SNOOZE_TAG, ""), state.getLong(SNOOZE_UNTIL, 0)))) return;
+        if (host != null && !host.mayPrompt()) {
+            // Wait until playback has started and another player panel isn't on screen.
+            MAIN.postDelayed(retryPrompt, 3000);
+            return;
+        }
         prompt = new AlertDialog.Builder(activity)
                 .setTitle(R.string.rz_update_available)
                 .setMessage(activity.getString(R.string.rz_update_offer, a.tag, String.format(Locale.ROOT, "%.1f", a.size / 1e6)))
-                .setNegativeButton(R.string.rz_update_later, (d, w) -> {})
-                .setPositiveButton(R.string.rz_update_install, (d, w) -> download(a))
+                .setNegativeButton(R.string.rz_update_later, (d, w) -> defer(a, RzUpdatePolicy.DAY_MS))
+                .setNeutralButton(R.string.rz_update_skip, (d, w) -> state.edit().putString(SKIP_TAG, a.tag).apply())
+                .setPositiveButton(R.string.rz_update_install, (d, w) -> {
+                    defer(a, RzUpdatePolicy.HOUR_MS);
+                    download(a);
+                })
+                .setOnCancelListener(d -> defer(a, RzUpdatePolicy.DAY_MS))
                 .create();
-        prompt.setOnDismissListener(d -> prompt = null);
+        prompt.setOnDismissListener(d -> { prompt = null; updateHostDialogState(); });
         prompt.show();
+        updateHostDialogState();
         prompt.getButton(AlertDialog.BUTTON_NEGATIVE).requestFocus();
     }
 
@@ -119,7 +224,7 @@ public final class RzUpdateController {
         }
         return 0;
     }
-    private Asset latest() throws Exception {
+    private static Asset latest() throws Exception {
         JSONObject release = new JSONObject(readText("https://api.github.com/repos/" + REPO + "/releases/latest", 1024 * 1024));
         if (release.optBoolean("draft") || release.optBoolean("prerelease")) throw new IOException("nonpublic release");
         String tag = release.getString("tag_name"), ver = version(tag);
@@ -195,12 +300,12 @@ public final class RzUpdateController {
         progressDialog = new AlertDialog.Builder(activity).setTitle(R.string.rz_update_downloading)
                 .setView(box).setNegativeButton(android.R.string.cancel, (d, w) -> cancelDownload = true).setCancelable(false).create();
         progressDialog.show();
+        updateHostDialogState();
         new Thread(() -> {
             File part = null, apk = null; boolean success = false;
             try {
                 File dir = new File(activity.getCacheDir(), "rz-updates");
                 if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("cache");
-                File[] old = dir.listFiles(); if (old != null) for (File file : old) if (file.isFile()) file.delete();
                 part = File.createTempFile("rz-", ".part", dir);
                 MessageDigest digest = MessageDigest.getInstance("SHA-256");
                 HttpURLConnection c = connect(asset.url, 30000); long total = 0; int last = -1;
@@ -215,7 +320,7 @@ public final class RzUpdateController {
                     }
                 } finally { c.disconnect(); }
                 if (cancelDownload || destroyed || total != asset.size || !asset.sha.equalsIgnoreCase(hex(digest.digest()))) throw new IOException("integrity");
-                apk = new File(dir, "player.apk"); if (!part.renameTo(apk)) throw new IOException("rename");
+                apk = new File(dir, part.getName().replace(".part", ".apk")); if (!part.renameTo(apk)) throw new IOException("rename");
                 verify(apk, asset.tag);
                 if (destroyed || cancelDownload) throw new IOException("cancelled");
                 final File result = apk;
@@ -233,7 +338,7 @@ public final class RzUpdateController {
             }
         }, "rz-apk-download").start();
     }
-    private void finishDownload() { downloading = false; if (progressDialog != null) progressDialog.dismiss(); progressDialog = null; progress = null; }
+    private void finishDownload() { downloading = false; if (progressDialog != null) progressDialog.dismiss(); progressDialog = null; progress = null; updateHostDialogState(); }
     private static long code(PackageInfo p) { return Build.VERSION.SDK_INT >= 28 ? p.getLongVersionCode() : p.versionCode; }
     private void verify(File apk, String tag) throws Exception {
         PackageManager pm = activity.getPackageManager();

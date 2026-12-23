@@ -90,6 +90,18 @@ open class MPVActivity : AppCompatActivity() {
         }
     }
     internal val inPlayerUpdateManager: AppUpdateManager get() = updateManagerDelegate.value
+    private val rzUpdates by lazy(LazyThreadSafetyMode.NONE) {
+        RzUpdateController(this, object : RzUpdateController.Host {
+            override fun mayPrompt(): Boolean =
+                activityIsForeground && !activityIsDestroying && playbackSession.playbackHasStarted &&
+                    !inPictureInPicture() && !overlayChrome.hasOpenDialog && !isFinishing && !isDestroyed
+
+            override fun dialogVisibilityChanged(showing: Boolean) {
+                onAppUpdateDialogHostStateChanged(showing)
+            }
+        })
+    }
+
     internal var settingsWriteDirty = false
     internal var subtitleStyleWriteDirty = false
     internal val writeSettingsRunnable = Runnable { writeSettingsNow() }
@@ -302,6 +314,7 @@ open class MPVActivity : AppCompatActivity() {
         Log.v(MPV_ACTIVITY_TAG, "Exiting.")
         activityIsDestroying = true
         activityIsForeground = false
+        rzUpdates.destroy()
         rzDirectSubtitles.stop()
         player.removeObserver(mpvEventObserver)
         removeMpvLogObserver(mpvLogObserver)
@@ -342,9 +355,11 @@ open class MPVActivity : AppCompatActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         handleNewIntent(intent)
+        if (activityIsForeground && !isFinishing) rzUpdates.resume(true)
     }
 
     override fun onPause() {
+        rzUpdates.pause()
         cancelPendingDpadLongClick()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
             if (isInPictureInPictureMode) {
@@ -413,6 +428,7 @@ open class MPVActivity : AppCompatActivity() {
         // Never left foreground → skip reinit.
         if (activityIsForeground) {
             super.onResume()
+            rzUpdates.resume(true)
             refreshInPlayerUpdateUi()
             return
         }
@@ -433,6 +449,13 @@ open class MPVActivity : AppCompatActivity() {
         refreshInPlayerUpdateUi()
 
         super.onResume()
+        rzUpdates.resume(true)
+    }
+
+    @Deprecated("Activity result callback")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        rzUpdates.activityResult(requestCode, resultCode)
     }
 
     // UI

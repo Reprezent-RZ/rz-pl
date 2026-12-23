@@ -7,8 +7,9 @@
     <string name="rz_update_failed_check">Could not check for an update. Try again later.</string>
     <string name="rz_update_available">A new RZ Player version is available</string>
     <string name="rz_update_offer">Version %1$s · %2$s MB. Would you like to update?</string>
-    <string name="rz_update_later">Later</string>
-    <string name="rz_update_install">Update</string>
+    <string name="rz_update_later">Remind me tomorrow</string>
+    <string name="rz_update_skip">Skip this version</string>
+    <string name="rz_update_install">Update now</string>
     <string name="rz_update_downloading">Downloading verified update…</string>
     <string name="rz_update_failed_download">Download or APK verification failed. Nothing was installed.</string>
     <string name="rz_update_failed_install">Could not start the Android installer.</string>

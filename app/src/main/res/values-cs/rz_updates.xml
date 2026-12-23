@@ -7,8 +7,9 @@
     <string name="rz_update_failed_check">Aktualizaci se nepodařilo zkontrolovat. Zkuste později.</string>
     <string name="rz_update_available">Je dostupná nová verze RZ Playeru</string>
     <string name="rz_update_offer">Verze %1$s · %2$s MB. Chcete aktualizovat?</string>
-    <string name="rz_update_later">Později</string>
-    <string name="rz_update_install">Aktualizovat</string>
+    <string name="rz_update_later">Připomenout zítra</string>
+    <string name="rz_update_skip">Přeskočit verzi</string>
+    <string name="rz_update_install">Aktualizovat nyní</string>
     <string name="rz_update_downloading">Stahuji aktualizaci…</string>
     <string name="rz_update_failed_download">Stažení nebo ověření APK selhalo. Nic se nenainstalovalo.</string>
     <string name="rz_update_failed_install">Instalátor Androidu se nepodařilo spustit.</string>
