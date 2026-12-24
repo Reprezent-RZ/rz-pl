@@ -882,7 +882,120 @@ internal class RzLibraryFragment : Fragment(), ShellFocusablePane {
             .show()
     }
 
+    private val devicePairLauncher = registerForActivityResult(
+        com.journeyapps.barcodescanner.ScanContract()
+    ){ result ->
+        val raw=result.contents
+        if(raw!=null && root!=null){
+            val ctx=requireContext().applicationContext
+            AlertDialog.Builder(requireContext())
+                .setTitle("RZ – párovanie zariadenia")
+                .setMessage("Odoslať sieťové zdroje, prihlasovacie údaje a konfiguráciu synchronizácie do zariadenia, ktorého QR kód si naskenoval?")
+                .setNegativeButton(android.R.string.cancel,null)
+                .setPositiveButton("Odoslať"){_,_->
+                    Thread{
+                        val ok=runCatching{
+                            val data=LibrarySync.exportPairing(ctx)
+                            try{
+                                app.mpvnova.player.library.LibraryDevicePairing.send(raw,data)
+                            }finally{data.fill(0)}
+                        }.isSuccess
+                        ui.post{
+                            if(root!=null)toast(
+                                if(ok)"Konfigurácia odoslaná. Skontroluj druhé zariadenie."
+                                else "Odoslanie zlyhalo"
+                            )
+                        }
+                    }.start()
+                }.show()
+        }
+    }
+
+    private fun sendDevicePairing(){
+        val options=com.journeyapps.barcodescanner.ScanOptions()
+        options.setDesiredBarcodeFormats(
+            com.journeyapps.barcodescanner.ScanOptions.QR_CODE
+        )
+        options.setPrompt("Naskenuj QR kód nového zariadenia")
+        options.setBeepEnabled(false)
+        options.setOrientationLocked(false)
+        devicePairLauncher.launch(options)
+    }
+
+    private fun receiveDevicePairing(){
+        val ctx=requireContext()
+        val appCtx=ctx.applicationContext
+        var dialog:AlertDialog?=null
+        val receiver=runCatching{
+            app.mpvnova.player.library.LibraryDevicePairing.Receiver{data->
+                ui.post{
+                    dialog?.dismiss()
+                    if(data==null){
+                        if(root!=null)toast("Platnosť párovania vypršala")
+                    }else{
+                        LibrarySync.importPairing(appCtx,data){status->
+                            data.fill(0)
+                            if(root!=null){
+                                if(status==LibrarySync.Status.OK){
+                                    toast("Zariadenie úspešne spárované")
+                                    refreshSync(true)
+                                    reload()
+                                }else toast("Import konfigurácie zlyhal")
+                            }
+                        }
+                    }
+                }
+            }
+        }.getOrElse{
+            toast("Lokálna sieť nie je dostupná")
+            return
+        }
+
+        val image=android.widget.ImageView(ctx)
+        image.setImageBitmap(
+            app.mpvnova.player.library.LibrarySyncQr.bitmapRaw(receiver.qr)
+        )
+        val size=(260*resources.displayMetrics.density).toInt()
+        val panel=android.widget.LinearLayout(ctx)
+        panel.orientation=android.widget.LinearLayout.VERTICAL
+        panel.gravity=android.view.Gravity.CENTER
+        panel.addView(image,android.widget.LinearLayout.LayoutParams(size,size))
+        val label=android.widget.TextView(ctx)
+        label.text="Naskenuj tento QR kód v nastavenom RZ Playeri. Platnosť 2 minúty."
+        label.gravity=android.view.Gravity.CENTER
+        label.setPadding(16,16,16,16)
+        panel.addView(label)
+
+        dialog=AlertDialog.Builder(ctx)
+            .setTitle("Prijať konfiguráciu")
+            .setView(panel)
+            .setNegativeButton(android.R.string.cancel,null)
+            .create()
+
+        dialog?.setOnDismissListener{receiver.close()}
+        dialog?.show()
+        receiver.start()
+    }
+
     private fun syncSettings(){
+        val ctx=requireContext()
+        val configured=LibrarySync.config(ctx)!=null
+        val labels=if(configured)
+            arrayOf("Odoslať konfiguráciu","Pôvodná synchronizácia")
+        else
+            arrayOf("Prijať konfiguráciu","Manuálne nastavenie")
+
+        AlertDialog.Builder(ctx)
+            .setTitle("RZ – synchronizácia a párovanie")
+            .setItems(labels){_,i->
+                if(i==0){
+                    if(configured)sendDevicePairing()
+                    else receiveDevicePairing()
+                }else legacySyncSettings()
+            }.show()
+    }
+
+    private fun legacySyncSettings(){
         val ctx=requireContext();val conf=LibrarySync.config(ctx)
         if(conf==null){
             AlertDialog.Builder(ctx).setTitle(tr("Synchronizácia cez SMB","Synchronizace přes SMB","SMB synchronization"))

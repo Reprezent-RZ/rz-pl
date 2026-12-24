@@ -61,6 +61,57 @@ internal object LibrarySync {
             port=if(j.isNull("port"))null else j.getInt("port"),share=j.getString("share"),basePath=j.getString("path"),
             username=j.getString("username"),password=j.getString("password"),domain=j.getString("domain"),guest=j.getBoolean("guest"),useHttps=j.getBoolean("https"))
     }
+    fun exportPairing(ctx:Context):ByteArray{
+        val conf=config(ctx)?:throw IOException("Sync not configured")
+        val server=NetworkServerStore.findById(ctx,conf.serverId)
+            ?:throw IOException("Sync server unavailable")
+        val servers=org.json.JSONArray()
+        for(item in NetworkServerStore.loadAll(ctx)){
+            servers.put(serverJson(item))
+        }
+        return JSONObject()
+            .put("version",1)
+            .put("server",serverJson(server))
+            .put("servers",servers)
+            .put("parent",conf.parent)
+            .put("code",conf.code)
+            .toString().toByteArray(Charsets.UTF_8)
+    }
+
+    fun importPairing(
+        ctx:Context,
+        data:ByteArray,
+        callback:(Status)->Unit
+    ){
+        val app=ctx.applicationContext
+        try{
+            require(data.size<=1024*1024)
+            val j=JSONObject(String(data,Charsets.UTF_8))
+            require(j.getInt("version")==1)
+            val server=parseServer(j.getJSONObject("server"))
+            val code=j.getString("code")
+            val parent=j.getString("parent")
+            require(server.protocol==NetworkProtocol.SMB)
+            require(LibrarySyncCodec.valid(code))
+            val items=j.getJSONArray("servers")
+            require(items.length()<=1000)
+            val servers=(0 until items.length()).map{
+                parseServer(items.getJSONObject(it))
+            }
+            connect(app,server,parent,code,false){status->
+                if(status==Status.OK){
+                    for(item in servers){
+                        NetworkServerStore.upsert(app,item)
+                    }
+                    NetworkServerStore.upsert(app,server)
+                }
+                callback(status)
+            }
+        }catch(e:Exception){
+            main.post{callback(Status.FAILED)}
+        }
+    }
+
     private fun snapshot(ctx:Context):Map<String,String>{
         val db=LibraryDb.get(ctx);val prefs=LibraryDb.prefs(ctx);val out=db.syncRecords().toMutableMap()
         for(source in db.sources().filter{it.kind=="network"}){

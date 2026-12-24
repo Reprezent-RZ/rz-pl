@@ -24,9 +24,12 @@ internal object LibrarySyncQr {
         }
     }
 
-    fun bitmap(code: String, size: Int = 640): Bitmap {
+    fun bitmap(code: String, size: Int = 640): Bitmap =
+        bitmapRaw(encode(code), size)
+
+    fun bitmapRaw(value: String, size: Int = 640): Bitmap {
         val matrix = QRCodeWriter().encode(
-            encode(code),
+            value,
             BarcodeFormat.QR_CODE,
             size,
             size,
