@@ -821,6 +821,67 @@ internal class RzLibraryFragment : Fragment(), ShellFocusablePane {
             }
         }
     }
+
+
+    private var pendingQrServer:
+        app.mpvnova.player.network.NetworkServer? = null
+    private var pendingQrPath = ""
+
+    private val syncQrLauncher = registerForActivityResult(
+        com.journeyapps.barcodescanner.ScanContract()
+    ){ result ->
+        val server=pendingQrServer
+        val path=pendingQrPath
+        pendingQrServer=null
+        pendingQrPath=""
+        val raw=result.contents
+        if(raw!=null && server!=null && root!=null){
+            val code=app.mpvnova.player.library.LibrarySyncQr.decode(raw)
+            if(code!=null)connectSync(server,path,code,false)
+            else toast(tr("Neplatný QR kód","Neplatný QR kód","Invalid QR code"))
+        }
+    }
+
+    private fun scanSyncQr(server:app.mpvnova.player.network.NetworkServer,path:String){
+        pendingQrServer=server
+        pendingQrPath=path
+        val options=com.journeyapps.barcodescanner.ScanOptions()
+        options.setDesiredBarcodeFormats(
+            com.journeyapps.barcodescanner.ScanOptions.QR_CODE
+        )
+        options.setPrompt(tr("Naskenuj RZ Sync QR kód","Naskenuj RZ Sync QR kód","Scan RZ Sync QR code"))
+        options.setBeepEnabled(false)
+        options.setOrientationLocked(false)
+        syncQrLauncher.launch(options)
+    }
+
+    private fun showSyncQr(code:String){
+        val ctx=requireContext()
+        val image=android.widget.ImageView(ctx)
+        image.setImageBitmap(
+            app.mpvnova.player.library.LibrarySyncQr.bitmap(code)
+        )
+        image.adjustViewBounds=true
+        image.scaleType=android.widget.ImageView.ScaleType.FIT_CENTER
+        val size=(240*resources.displayMetrics.density).toInt()
+        image.maxWidth=size
+        image.maxHeight=size
+        val panel=android.widget.LinearLayout(ctx)
+        panel.orientation=android.widget.LinearLayout.VERTICAL
+        panel.gravity=android.view.Gravity.CENTER
+        panel.addView(image,android.widget.LinearLayout.LayoutParams(size,size))
+        val label=android.widget.TextView(ctx)
+        label.text=code.chunked(5).joinToString("-")
+        label.gravity=android.view.Gravity.CENTER
+        label.setPadding(0,16,0,16)
+        panel.addView(label)
+        AlertDialog.Builder(ctx)
+            .setTitle(tr("Párovanie RZ Sync","Párování RZ Sync","RZ Sync pairing"))
+            .setView(panel)
+            .setPositiveButton(android.R.string.ok,null)
+            .show()
+    }
+
     private fun syncSettings(){
         val ctx=requireContext();val conf=LibrarySync.config(ctx)
         if(conf==null){
@@ -831,7 +892,7 @@ internal class RzLibraryFragment : Fragment(), ShellFocusablePane {
             AlertDialog.Builder(ctx).setTitle(tr("Synchronizácia","Synchronizace","Synchronization")).setItems(labels){_,i->
                 when(i){
                     0->{toast(tr("Synchronizujem…","Synchronizuji…","Syncing…"));LibrarySync.request(ctx,true){r->if(root!=null){toast(if(r==LibrarySync.Status.OK)tr("Synchronizované","Synchronizováno","Synced")else tr("Synchronizácia zlyhala","Synchronizace selhala","Sync failed"));refreshSync(false);reload()}}}
-                    1->AlertDialog.Builder(ctx).setTitle(tr("Párovací kód","Párovací kód","Pairing code")).setMessage(conf.code.chunked(5).joinToString("-")).setPositiveButton(android.R.string.ok,null).show()
+                    1->showSyncQr(conf.code)
                     2->AlertDialog.Builder(ctx).setMessage(tr("Vypnúť iba na tomto zariadení? Zdieľané dáta zostanú.","Vypnout pouze na tomto zařízení? Sdílená data zůstanou.","Disconnect this device only? Shared data remains.")).setNegativeButton(android.R.string.cancel,null).setPositiveButton(android.R.string.ok){_,_->LibrarySync.disconnect(ctx){if(root!=null)renderSourcesContent()}}.show()
                 }
             }.show()
@@ -873,7 +934,15 @@ internal class RzLibraryFragment : Fragment(), ShellFocusablePane {
         }else{
             AlertDialog.Builder(ctx).setTitle(tr("Pripojiť zariadenie","Připojit zařízení","Join device"))
                 .setMessage(tr("Sieťové zdroje, kolekcie, úpravy a nastavenia sa načítajú zo zdieľanej knižnice. Lokálne USB zdroje zostanú.","Síťové zdroje, kolekce, úpravy a nastavení se načtou ze sdílené knihovny. Místní USB zdroje zůstanou.","Network sources, collections, edits and settings will be loaded from the shared library. Local USB sources remain."))
-                .setNegativeButton(android.R.string.cancel,null).setPositiveButton(android.R.string.ok){_,_->input(tr("Párovací kód","Párovací kód","Pairing code")){code->if(LibrarySyncCodec.valid(code))connectSync(server,path,code,false)else toast(tr("Neplatný kód","Neplatný kód","Invalid code"))}}.show()
+                .setNegativeButton(android.R.string.cancel,null).setPositiveButton(android.R.string.ok){_,_->AlertDialog.Builder(ctx)
+                    .setTitle(tr("Spôsob párovania","Způsob párování","Pairing method"))
+                    .setItems(arrayOf(
+                        tr("Naskenovať QR kód","Naskenovat QR kód","Scan QR code"),
+                        tr("Zadať kód ručne","Zadat kód ručně","Enter code manually")
+                    )){_,i->
+                        if(i==0)scanSyncQr(server,path)
+                        else input(tr("Párovací kód","Párovací kód","Pairing code")){code->if(LibrarySyncCodec.valid(code))connectSync(server,path,code,false)else toast(tr("Neplatný kód","Neplatný kód","Invalid code"))}
+                    }.show()}.show()
         }
     }
     private fun connectSync(server:NetworkServer,path:String,code:String,create:Boolean){
@@ -881,7 +950,7 @@ internal class RzLibraryFragment : Fragment(), ShellFocusablePane {
         LibrarySync.connect(ctx,server,path,code,create){r->
             if(root==null)return@connect
             if(r==LibrarySync.Status.OK){
-                if(create)AlertDialog.Builder(requireContext()).setTitle(tr("Párovací kód","Párovací kód","Pairing code")).setMessage(code).setPositiveButton(android.R.string.ok,null).show()
+                if(create)showSyncQr(code)
                 else toast(tr("Synchronizácia zapnutá","Synchronizace zapnuta","Synchronization enabled"))
                 sort=prefs().getString("sort","az")?:"az";listMode=prefs().getBoolean("list",false);reload();scan(true)
             }else toast(tr("Pripojenie zlyhalo. Skontroluj kód, zdieľanie a právo zápisu.","Připojení selhalo. Zkontroluj kód, sdílení a právo zápisu.","Connection failed. Check the code, share and write permission."))
