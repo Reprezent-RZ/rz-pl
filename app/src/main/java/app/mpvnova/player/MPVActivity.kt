@@ -102,6 +102,12 @@ open class MPVActivity : AppCompatActivity() {
         })
     }
 
+    internal fun checkRzUpdateAfterPlaybackStart() {
+        if (activityIsForeground && !isFinishing && !isDestroyed) {
+            rzUpdates.resume(true)
+        }
+    }
+
     internal var settingsWriteDirty = false
     internal var subtitleStyleWriteDirty = false
     internal val writeSettingsRunnable = Runnable { writeSettingsNow() }

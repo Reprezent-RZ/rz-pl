@@ -138,6 +138,7 @@ private fun MPVActivity.handleMpvStartFile() {
     runOnloadCommands()
     applyRememberedVideoAdjustments()
     playbackSession.playbackHasStarted = true
+    runOnUiThread { checkRzUpdateAfterPlaybackStart() }
 }
 
 private fun MPVActivity.runOnloadCommands() {

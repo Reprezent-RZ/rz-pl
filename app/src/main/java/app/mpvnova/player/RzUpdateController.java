@@ -144,7 +144,7 @@ public final class RzUpdateController {
         }
         globalChecking = true;
         manualPending = manual;
-        state.edit().putLong(LAST_CHECK, now).apply();
+        android.util.Log.i("RzUpdate", "Checking GitHub release");
         if (manual) toast(R.string.rz_update_checking);
         final SharedPreferences sharedState = state;
         new Thread(() -> {
@@ -155,7 +155,11 @@ public final class RzUpdateController {
             final boolean ok = succeeded;
             MAIN.post(() -> {
                 globalChecking = false;
-                if (ok) cache(sharedState, result);
+                if (ok) {
+                    sharedState.edit().putLong(LAST_CHECK, System.currentTimeMillis()).apply();
+                    cache(sharedState, result);
+                }
+                android.util.Log.i("RzUpdate", "Check success=" + ok + ", release=" + (result == null ? "none" : result.tag));
                 RzUpdateController current = active.get();
                 if (current == null || !current.visible()) return;
                 boolean requested = current.manualPending;
@@ -189,6 +193,7 @@ public final class RzUpdateController {
         if (a == null || (!manual && !RzUpdatePolicy.offerDue(a.tag, System.currentTimeMillis(),
                 state.getString(SKIP_TAG, ""), state.getString(SNOOZE_TAG, ""), state.getLong(SNOOZE_UNTIL, 0)))) return;
         if (host != null && !host.mayPrompt()) {
+            android.util.Log.d("RzUpdate", "Waiting for player UI");
             // Wait until playback has started and another player panel isn't on screen.
             MAIN.postDelayed(retryPrompt, 3000);
             return;
@@ -206,6 +211,7 @@ public final class RzUpdateController {
                 .create();
         prompt.setOnDismissListener(d -> { prompt = null; updateHostDialogState(); });
         prompt.show();
+        android.util.Log.i("RzUpdate", "Showing update " + a.tag);
         updateHostDialogState();
         prompt.getButton(AlertDialog.BUTTON_NEGATIVE).requestFocus();
     }
