@@ -967,7 +967,7 @@ internal class RzLibraryFragment : Fragment(), ShellFocusablePane {
         panel.addView(label)
 
         dialog=AlertDialog.Builder(ctx)
-            .setTitle("Prijať konfiguráciu")
+            .setTitle(tr("Spárovať zariadenie","Spárovat zařízení","Pair device"))
             .setView(panel)
             .setNegativeButton(android.R.string.cancel,null)
             .create()
@@ -979,20 +979,57 @@ internal class RzLibraryFragment : Fragment(), ShellFocusablePane {
 
     private fun syncSettings(){
         val ctx=requireContext()
-        val configured=LibrarySync.config(ctx)!=null
-        val labels=if(configured)
-            arrayOf("Odoslať konfiguráciu","Pôvodná synchronizácia")
-        else
-            arrayOf("Prijať konfiguráciu","Manuálne nastavenie")
+        val conf=LibrarySync.config(ctx)
 
-        AlertDialog.Builder(ctx)
-            .setTitle("RZ – synchronizácia a párovanie")
-            .setItems(labels){_,i->
-                if(i==0){
-                    if(configured)sendDevicePairing()
-                    else receiveDevicePairing()
-                }else legacySyncSettings()
-            }.show()
+        if(conf==null){
+            AlertDialog.Builder(ctx)
+                .setTitle(tr("Synchronizácia a zariadenia","Synchronizace a zařízení","Sync and devices"))
+                .setItems(arrayOf(
+                    tr("Spárovať zariadenie","Spárovat zařízení","Pair device"),
+                    tr("Vytvoriť novú synchronizáciu","Vytvořit novou synchronizaci","Create synchronization"),
+                    tr("Manuálne párovanie","Ruční párování","Manual pairing")
+                )){_,i->
+                    when(i){
+                        0->receiveDevicePairing()
+                        1->chooseSyncServer(true)
+                        2->chooseSyncServer(false)
+                    }
+                }.show()
+        }else{
+            AlertDialog.Builder(ctx)
+                .setTitle(tr("Synchronizácia a zariadenia","Synchronizace a zařízení","Sync and devices"))
+                .setItems(arrayOf(
+                    tr("Synchronizovať teraz","Synchronizovat nyní","Sync now"),
+                    tr("Pridať nové zariadenie","Přidat nové zařízení","Add new device"),
+                    tr("Manuálne párovanie","Ruční párování","Manual pairing"),
+                    tr("Odpojiť toto zariadenie","Odpojit toto zařízení","Disconnect this device")
+                )){_,i->
+                    when(i){
+                        0->{
+                            toast(tr("Synchronizujem…","Synchronizuji…","Syncing…"))
+                            LibrarySync.request(ctx,true){r->
+                                if(root!=null){
+                                    toast(if(r==LibrarySync.Status.OK)
+                                        tr("Synchronizované","Synchronizováno","Synced")
+                                    else tr("Synchronizácia zlyhala","Synchronizace selhala","Sync failed"))
+                                    refreshSync(false)
+                                    reload()
+                                }
+                            }
+                        }
+                        1->sendDevicePairing()
+                        2->showSyncQr(conf.code)
+                        3->AlertDialog.Builder(ctx)
+                            .setMessage(tr("Odpojiť iba toto zariadenie? Zdieľané dáta zostanú.","Odpojit pouze toto zařízení? Sdílená data zůstanou.","Disconnect this device only? Shared data remains."))
+                            .setNegativeButton(android.R.string.cancel,null)
+                            .setPositiveButton(android.R.string.ok){_,_->
+                                LibrarySync.disconnect(ctx){
+                                    if(root!=null)renderSourcesContent()
+                                }
+                            }.show()
+                    }
+                }.show()
+        }
     }
 
     private fun legacySyncSettings(){
